@@ -11,10 +11,10 @@ import {
   useDialogLayer,
   useModalClose,
 } from '../useModalClose';
-import ModalLayer from './Layer';
+import ModalLayer, { type ModalBackdrop } from './Layer';
 import ModalPanel, { type ModalWidth } from './Panel';
 
-export type { ModalWidth };
+export type { ModalBackdrop, ModalWidth };
 
 // React 17 has no `useId`, thus we make the ids of the titles with a counter.
 let nextTitleId = 0;
@@ -64,6 +64,14 @@ export type ModalProps = ModalName & {
    * @default "s"
    */
   width?: ModalWidth | number;
+  /**
+   * How the backdrop covers the page. `"blur"` blurs and dims the page.
+   * `"dim"` only dims it a little, so the user still reads the page. Use
+   * it for a dialog that acts on the page under it, for example the
+   * command palette.
+   * @default "blur"
+   */
+  backdrop?: ModalBackdrop;
 };
 
 /**
@@ -78,6 +86,7 @@ const Modal = React.memo(function Modal({
   freeContent = false,
   closeButton: showCloseButton = true,
   width,
+  backdrop,
 }: ModalProps) {
   const { tm } = useTranslation();
   const [titleId] = useState(() => `Modal__header-${++nextTitleId}`);
@@ -99,6 +108,7 @@ const Modal = React.memo(function Modal({
             <ModalCloseContext.Provider value={contextValue}>
               <ModalLayer
                 kind="dialog"
+                backdrop={backdrop}
                 style={{ zIndex }}
                 // Without a cross, a click out of the panel closes the dialog.
                 // The panel stops the event: a click in it does not close.

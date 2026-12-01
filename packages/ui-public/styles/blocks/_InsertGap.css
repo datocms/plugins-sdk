@@ -7,9 +7,22 @@
    values:
    --InsertGap-size: the space between two items.
    --InsertGap-gutter: the width of the column at the left of the items,
-   where the grip is. */
+   where the grip is.
 
-/* [data-near]: the pointer is near the gap (see pointerNearGap.ts) */
+   The caller can set this value on the gap:
+   --InsertGap-rest: 1 when the gap shows its "+" and its thin line also
+   when the pointer is far, 0 when it does not. The default is 1 for the
+   gap at the end of the outermost list, and 0 for the other gaps. A drop
+   line at the place of the gap always hides them.
+
+   When the list has free space on its left, pointerNearGap.ts moves the
+   gaps of the nested lists to the column of the outermost list, and shows
+   the label next to the "+" in the margin at its left. */
+
+/* The gap shows its button and its line. [data-near]: the pointer is near
+   the gap (see pointerNearGap.ts). A caller can use this selector in a
+   stylesheet that it imports after this file, for example to hide a line
+   of its item below the line of the gap. */
 @custom-selector :--InsertGap-shown
   [data-near],
   :hover,
@@ -21,19 +34,49 @@
   :has(.InsertGap__bar:focus-visible),
   :has(.Dropdown.is-open);
 
+/* The gap shows its label in the margin: the margin has space for it, and
+   the gap is the nearest to the pointer or the user is on it */
+@custom-selector :--InsertGap-label-shown
+  [data-label-fits]:is(
+    [data-nearest],
+    :hover,
+    :has(.InsertGap__bar:focus-visible),
+    :has(.Dropdown.is-open)
+  );
+
 .InsertGap {
   /* 1 when the gap shows its button, 0 when it hides it */
   --InsertGap-on: 0;
   /* 1 when the user is on the gap */
   --InsertGap-active: 0;
+  /* 0 when the line of a drag is at the place of the gap (see below) */
+  --InsertGap-no-drop: 1;
   /* The time that the pointer must stay before the gap shows its button.
      The pointer can go across the list and the buttons do not flash. The
      gap hides its button with no delay. */
   --InsertGap-delay: 0.1s;
 
+  /* The size of the "+". The label reads it too, thus it is on the gap. */
+  --InsertGap-plus-size: calc(var(--font-size-xs) + var(--spacing-s));
+  /* The space between the label in the margin, with its "+", and the
+     items */
+  --InsertGap-column-space: calc(var(--spacing-m) + var(--spacing-s));
+  /* 1 when the margin has space for the labels, 0 when not. Then the gap
+     shows only its "+", in the gutter of its own list. */
+  --InsertGap-in-column: 0;
+
   position: absolute;
   right: 0;
-  left: calc(-1 * var(--InsertGap-gutter));
+  /* --InsertGap-shift: the distance from the gutter of this list to the
+     column of the outermost list (see pointerNearGap.ts) */
+  left: calc(
+    -1 *
+    (
+      var(--InsertGap-gutter) +
+      var(--InsertGap-in-column) *
+      var(--InsertGap-shift, 0px)
+    )
+  );
   z-index: 3;
   height: var(--InsertGap-size);
 
@@ -46,6 +89,34 @@
   &:is(:focus-within, :has(.Dropdown.is-open)) {
     --InsertGap-delay: 0s;
   }
+  /* data-label-fits: the margin has space for the labels (see
+     pointerNearGap.ts) */
+  &[data-label-fits] {
+    --InsertGap-in-column: 1;
+  }
+  /* The label of this gap covers the labels of the gaps near it */
+  &:--InsertGap-label-shown {
+    z-index: 4;
+  }
+}
+/* The defaults of --InsertGap-rest. ":where" gives them no specificity,
+   thus a rule of the caller on the gap wins. */
+:where(.InsertGap) {
+  --InsertGap-rest: 0;
+}
+/* data-gap-end: the gap adds at the end of the outermost list (see
+   pointerNearGap.ts). By default it always shows its "+" and its thin
+   line, without its label. Thus the user sees that the list can get more
+   items. */
+:where(.InsertGap[data-gap-end]) {
+  --InsertGap-rest: 1;
+}
+/* The line of a drag is at the place of the gap (see _DropIndicator.css):
+   the gap then hides its "+" and its line at rest, so the user sees only
+   one line. A list whose drop line is not in the item of the gap sets
+   --InsertGap-no-drop itself (see _TableList.css). */
+:has(> .DropIndicator--bottom) > .InsertGap--after {
+  --InsertGap-no-drop: 0;
 }
 .InsertGap--before {
   top: calc(-1 * var(--InsertGap-size));
@@ -82,12 +153,14 @@
 /* The small button is only a picture: the bar is the button. It is higher
    than the gap, thus it takes the pointer only while it shows. */
 .InsertGap__plus {
-  /* The icon is 1em of the text, and the box adds a small space around it */
-  --InsertGap-plus-size: calc(1em + var(--spacing-s));
-
   position: absolute;
   top: calc(50% - var(--InsertGap-plus-size) / 2);
-  left: calc((var(--InsertGap-gutter) - var(--InsertGap-plus-size)) / 2);
+  left: calc(
+    (var(--InsertGap-gutter) - var(--InsertGap-plus-size)) /
+    2 -
+    var(--InsertGap-in-column) *
+    var(--InsertGap-column-space)
+  );
   display: flex;
   align-items: center;
   justify-content: center;
@@ -96,7 +169,11 @@
   font-size: var(--font-size-xs);
   pointer-events: none;
   border-radius: var(--radius-s);
-  opacity: var(--InsertGap-on);
+  opacity: max(
+    var(--InsertGap-on),
+    var(--InsertGap-rest) *
+    var(--InsertGap-no-drop)
+  );
   /* The button waits only when it shows (see --InsertGap-delay) */
   transition: opacity 0.1s ease-in-out
     calc(var(--InsertGap-on) * var(--InsertGap-delay));
@@ -115,57 +192,164 @@
     height: 1em;
     color: var(--color--ink-subtle);
   }
+  .InsertGap:--InsertGap-active & svg {
+    color: var(--color--primary-soft--ink);
+  }
   .InsertGap:--InsertGap-shown & {
     pointer-events: auto;
   }
-  .InsertGap:--InsertGap-active & {
+  /* When the label shows, the "+" is a picture in the label: the label
+     draws the state and the focus ring */
+  .InsertGap:not(:--InsertGap-label-shown):--InsertGap-active & {
     background-color: var(--color--primary-soft--surface);
+  }
+  .InsertGap:not(:--InsertGap-label-shown) .InsertGap__bar:focus-visible & {
+    box-shadow: var(--focus-ring);
+  }
+}
+/* The label is in the margin, on the left of the "+": the "+" is the right
+   end of the label. It always has a box, so the script can read its
+   width. */
+.InsertGap__label {
+  --InsertGap-label-height: calc(1lh + var(--spacing-s));
 
-    svg {
-      color: var(--color--primary-soft--ink);
-    }
+  position: absolute;
+  top: calc(50% - var(--InsertGap-label-height) / 2);
+  /* The label ends a small space after the "+", so the "+" has space on
+     its two sides. The label is always at the position where it shows,
+     thus the script reads the same position before and after it shows. */
+  right: calc(
+    100% -
+    (var(--InsertGap-gutter) + var(--InsertGap-plus-size)) /
+    2 -
+    var(--spacing-s) +
+    var(--InsertGap-column-space)
+  );
+  /* A long label, for example with the name of a model, ends with "…". Thus
+     one long label does not take the labels from all the gaps of the
+     field. */
+  max-width: 16rem;
+  height: var(--InsertGap-label-height);
+  padding: 0 calc(var(--InsertGap-plus-size) + 2 * var(--spacing-s)) 0
+    var(--spacing-m);
+  overflow: hidden;
+  /* The capital letters are in the middle of the box, at the height of the
+     "+". Without "text-box", the line box has more space above the letters
+     than below, and the text looks too low. A browser without "text-box"
+     puts the line box in the middle. */
+  align-content: center;
+  text-box: trim-both cap alphabetic;
+  text-overflow: ellipsis;
+  color: var(--color--ink-subtle);
+  white-space: nowrap;
+  pointer-events: none;
+  background-color: var(--color--surface-muted);
+  border-radius: var(--radius-s);
+  opacity: 0;
+  transition: opacity 0.1s ease-in-out
+    calc(var(--InsertGap-on) * var(--InsertGap-delay));
+
+  /* Only one label shows, so the labels of two gaps near each other do not
+     cover each other */
+  .InsertGap:--InsertGap-label-shown & {
+    pointer-events: auto;
+    opacity: var(--InsertGap-on);
+  }
+  .InsertGap:--InsertGap-active & {
+    color: var(--color--primary-soft--ink);
+    background-color: var(--color--primary-soft--surface);
   }
   .InsertGap__bar:focus-visible & {
     box-shadow: var(--focus-ring);
   }
 }
-/* When the user is on the gap, the line is the same as the line that shows
-   where a dragged item goes (see _DropIndicator.css). */
+/* A thin line shows when the pointer is near the gap. When the user is on
+   the gap, the accent line grows on it: that line is the same as the line
+   that shows where a dragged item goes (see _DropIndicator.css).
+
+   The element is the box of the accent line, 2px high, and it draws
+   nothing. The two lines are its pseudo-elements, and they start at the same
+   top edge. We do not put a line at half a pixel and we do not grow the
+   accent line with a transform, because the browser then draws the accent
+   line one pixel higher or lower while it grows. */
 .InsertGap__line {
-  --InsertGap-line-color: var(--color--border);
-  --InsertGap-line-thickness: calc(1px + var(--InsertGap-active) * 1px);
   /* The line starts to grow after the small button shows */
   --InsertGap-line-delay: calc(
     var(--InsertGap-on) *
     (var(--InsertGap-delay) + 0.1s)
   );
+  /* In the column, the thin line starts before the box: it goes from the
+     "+" to the items of the list of the gap */
+  --InsertGap-line-lead: calc(
+    var(--InsertGap-in-column) *
+    (
+      var(--InsertGap-shift, 0px) +
+      var(--InsertGap-column-space) -
+      var(--spacing-s)
+    )
+  );
 
   position: absolute;
-  top: calc(50% - var(--InsertGap-line-thickness) / 2);
+  top: calc(50% - 1px);
   right: 0;
-  left: var(--InsertGap-gutter);
-  height: var(--InsertGap-line-thickness);
+  /* The accent line starts at the items of its own list, also when the gap
+     is in the column of the outermost list. Thus it shows the level where
+     the new item goes. */
+  left: calc(
+    var(--InsertGap-gutter) +
+    var(--InsertGap-in-column) *
+    var(--InsertGap-shift, 0px)
+  );
+  height: 2px;
   pointer-events: none;
-  background-color: var(--InsertGap-line-color);
-  border-radius: var(--radius-full);
-  opacity: var(--InsertGap-on);
-  transform: scaleX(var(--InsertGap-on));
+  opacity: max(
+    var(--InsertGap-on),
+    var(--InsertGap-rest) *
+    var(--InsertGap-no-drop)
+  );
+  transform: scaleX(
+    max(var(--InsertGap-on), var(--InsertGap-rest) * var(--InsertGap-no-drop))
+  );
   transform-origin: left center;
   transition:
     transform 0.5s var(--ease-out) var(--InsertGap-line-delay),
-    opacity 0.2s ease-out var(--InsertGap-line-delay),
-    background-color 0.15s ease-out;
+    opacity 0.2s ease-out var(--InsertGap-line-delay);
 
-  .InsertGap:--InsertGap-active & {
-    --InsertGap-line-color: var(--color--selected--border);
+  &::before,
+  &::after {
+    position: absolute;
+    top: 0;
+    right: 0;
+    content: "";
+  }
+  /* Each line is the top border of an element with no height */
+  /* The thin line. It never gets the accent. */
+  &::before {
+    left: calc(-1 * var(--InsertGap-line-lead));
+    border-top: 1px solid var(--color--border);
+  }
+  /* The accent line covers the thin line and the pixel below it. It grows
+     from the start when the user goes on the gap, and it goes away with no
+     growth in reverse. */
+  &::after {
+    left: 0;
+    border-top: 2px solid var(--color--selected--border);
+    opacity: var(--InsertGap-active);
+    clip-path: inset(0 calc((1 - var(--InsertGap-active)) * 100%) 0 0);
+    transition:
+      clip-path calc(var(--InsertGap-active) * 0.4s) var(--ease-out),
+      opacity 0.15s ease-out;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .InsertGap__line {
     transform: none;
-    transition:
-      opacity 0.2s ease-out var(--InsertGap-line-delay),
-      background-color 0.15s ease-out;
+    transition: opacity 0.2s ease-out var(--InsertGap-line-delay);
+
+    &::after {
+      clip-path: none;
+      transition: opacity 0.15s ease-out;
+    }
   }
 }
 @media (hover: none) {

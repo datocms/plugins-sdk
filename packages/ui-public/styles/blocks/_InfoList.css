@@ -92,7 +92,7 @@
   display: flex;
   gap: var(--spacing-s);
   align-items: center;
-  padding-right: 8px;
+  padding-right: var(--spacing-l);
   font-weight: var(--font-weight-regular);
   color: var(--color--ink-subtle);
   /* The title wraps, thus its min-content width is small and the
@@ -115,6 +115,14 @@
   &.is-editable {
     cursor: pointer;
   }
+}
+/* The icon of InfoList.Value.Button has the look of the chevron of a
+   trigger */
+.InfoList__value > svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  color: var(--color--ink-subtle);
 }
 .InfoList__value__label {
   min-width: 0;

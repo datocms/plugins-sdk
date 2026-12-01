@@ -5,6 +5,16 @@
   /* token-audit-disable-next-line mismatch -- the triangle is a graphic mark, and its color paints its fill */
   color: var(--color--fill-danger);
 }
+/* The triangle of the published version is a solid mark, thus it is different
+   from the outline triangle of the current version. The fill hides the
+   exclamation point, thus the point takes the ink of a danger surface. */
+.ValidityTriangle--published {
+  fill: currentColor;
+
+  path:not(:first-child) {
+    stroke: var(--color--danger--ink);
+  }
+}
 .ValidityTriangle__wrapper {
   display: inline-flex;
   align-items: center;

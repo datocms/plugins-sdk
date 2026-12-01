@@ -1,7 +1,13 @@
+import classNames from 'classnames';
 import React from 'react';
+
+/** How the backdrop covers the page: see `ModalProps` */
+export type ModalBackdrop = 'blur' | 'dim';
 
 type ModalLayerProps = {
   kind: 'dialog' | 'fullscreen';
+  /** @default "blur" */
+  backdrop?: ModalBackdrop;
   style?: React.CSSProperties;
   onClick?: (event: React.MouseEvent<HTMLDivElement>) => void;
   /** The panel of the dialog */
@@ -14,13 +20,18 @@ type ModalLayerProps = {
  */
 export default function ModalLayer({
   kind,
+  backdrop = 'blur',
   style,
   onClick,
   children,
 }: ModalLayerProps) {
   return (
     <div className={`Modal Modal--${kind}`} style={style} onClick={onClick}>
-      <div className="Modal__backdrop" />
+      <div
+        className={classNames('Modal__backdrop', {
+          'Modal__backdrop--dim': backdrop === 'dim',
+        })}
+      />
       {children}
     </div>
   );

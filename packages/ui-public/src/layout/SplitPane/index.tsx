@@ -92,8 +92,7 @@ export type SplitPaneCollapse = {
 
 type Size = string | number;
 
-// The width of the secondary pane when the caller gives no size. The cms
-// also uses it as the first value of the width that it keeps.
+// The width of the secondary pane when the caller gives no size
 export const DEFAULT_SECONDARY_SIZE = 220;
 
 const InSecondaryPaneContext = createContext(false);
@@ -358,6 +357,9 @@ function SplitPane({
                 ? Generic.SidebarIcon
                 : Misc.SidebarFlipIcon,
             shortcut: { key: secondarySide === 'left' ? '[' : ']' },
+            // A command palette lists it only in a search: before a search, the
+            // actions on the content of the page come first
+            palette: 'searchOnly',
             run: () => {
               // The pane that collapses takes the focus away: the rail gets it
               if (secondaryHostRef.current?.contains(document.activeElement)) {

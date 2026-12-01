@@ -23,6 +23,9 @@
   align-items: center;
   justify-content: center;
   max-width: 100%;
+  /* One line of text and the padding. The button sets it, because the box
+     of the label is lower than a line (see "text-box" below). */
+  min-height: calc(1lh + 2 * var(--button-pad-y));
   padding: var(--button-pad-y) var(--button-pad-x);
   font-family: inherit;
   font-size: 1.1em;
@@ -50,12 +53,25 @@
   &:--enabled:active {
     background-color: var(--color--primary-soft--surface-active);
   }
+  /* The box of the label goes from the top of the capital letters to the
+     baseline, thus the capital letters are in the middle of the button, at
+     the height of the icons. The box does not clip on the y axis, because
+     the letters go below it ("g", "y"). */
   > span {
     position: relative;
-    top: 0.06em;
     min-width: 0;
-    overflow: hidden;
+    overflow-x: clip;
+    overflow-y: visible;
     text-overflow: ellipsis;
+    text-box: trim-both cap alphabetic;
+  }
+  /* Without "text-box", the box of the label is the line, and the letters
+     are a bit too high in it */
+  @supports not (text-box: trim-both cap alphabetic) {
+    > span {
+      top: 0.06em;
+      overflow: hidden;
+    }
   }
   svg,
   i,

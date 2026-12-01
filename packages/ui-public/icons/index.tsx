@@ -6,6 +6,7 @@ import ArrowDownIcon from 'lucide-static/icons/arrow-down.svg?react';
 import ArrowDownAZIcon from 'lucide-static/icons/arrow-down-a-z.svg?react';
 import ArrowDownFromLineIcon from 'lucide-static/icons/arrow-down-from-line.svg?react';
 import ArrowDownToLineIcon from 'lucide-static/icons/arrow-down-to-line.svg?react';
+import ArrowDownWideNarrowIcon from 'lucide-static/icons/arrow-down-wide-narrow.svg?react';
 import ArrowLeftIcon from 'lucide-static/icons/arrow-left.svg?react';
 import ArrowLeftRightIcon from 'lucide-static/icons/arrow-left-right.svg?react';
 import ArrowRightIcon from 'lucide-static/icons/arrow-right.svg?react';
@@ -13,6 +14,7 @@ import ArrowRightLeftIcon from 'lucide-static/icons/arrow-right-left.svg?react';
 import ArrowUpIcon from 'lucide-static/icons/arrow-up.svg?react';
 import ArrowUpDownIcon from 'lucide-static/icons/arrow-up-down.svg?react';
 import ArrowUpFromLineIcon from 'lucide-static/icons/arrow-up-from-line.svg?react';
+import ArrowUpNarrowWideIcon from 'lucide-static/icons/arrow-up-narrow-wide.svg?react';
 import ArrowUpToLineIcon from 'lucide-static/icons/arrow-up-to-line.svg?react';
 import BadgeCheckIcon from 'lucide-static/icons/badge-check.svg?react';
 import BanIcon from 'lucide-static/icons/ban.svg?react';
@@ -481,6 +483,8 @@ export const UI = {
   MapLocationDotIcon: MapPinnedIcon,
   MobileIcon: SmartphoneIcon,
   SlidersIcon: SlidersHorizontalIcon,
+  SortAscendingIcon: ArrowUpNarrowWideIcon,
+  SortDescendingIcon: ArrowDownWideNarrowIcon,
   SquareUpRightIcon: SquareArrowUpRightIcon,
   StoreIcon,
   TableIcon,

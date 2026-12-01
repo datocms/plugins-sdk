@@ -159,6 +159,7 @@ export type UiTextKey =
   | 'sidebar.toggleLeft'
   | 'sidebar.toggleRight'
   | 'sidebarEditMode.reorder'
+  | 'sidebarPanel.help'
   | 'slate.slash.blockquote.title'
   | 'slate.toolbarButton.bulletedList'
   | 'slate.toolbarButton.code'

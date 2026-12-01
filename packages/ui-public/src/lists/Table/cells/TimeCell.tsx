@@ -1,6 +1,7 @@
 import React from 'react';
 import { useDateSettings } from '../../../content/DateSettings';
 import SmartDate from '../../../content/SmartDate';
+import Tooltip from '../../../overlays/Tooltip';
 import { formatFullDateTime } from '../../../utils/formatDate';
 
 export type TimeCellProps = {
@@ -8,14 +9,16 @@ export type TimeCellProps = {
   value: string;
 };
 
-/** A date as a relative time. The title shows the full date and time. */
+/** A date as a relative time. A tooltip shows the full date and time. */
 function TimeCell({ value }: TimeCellProps) {
   const settings = useDateSettings();
 
   return (
-    <span className="TimeCell" title={formatFullDateTime(value, settings)}>
-      <SmartDate value={value} />
-    </span>
+    <Tooltip label={formatFullDateTime(value, settings)}>
+      <span className="TimeCell">
+        <SmartDate value={value} />
+      </span>
+    </Tooltip>
   );
 }
 

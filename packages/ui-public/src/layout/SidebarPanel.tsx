@@ -7,9 +7,20 @@ import { DisclosureChevron } from '../navigation/Chevron';
 import Heading, { type HeadingLevel } from '../semantic/Heading';
 import RawButton from '../semantic/RawButton';
 import { type SvgIcon } from '../utils/types';
+import Help from './Toolbar/Help';
 
 // React 17 has no `useId`, thus we make the ids of the contents with a counter.
 let nextContentId = 0;
+
+export type SidebarPanelHelp = {
+  /** The text: two short sentences, plain text */
+  text: ReactNode;
+  /**
+   * The page of the documentation about the subject. A "Learn more" link to
+   * it comes after the text.
+   */
+  docsUrl?: string;
+};
 
 export type SidebarPanelCommonProps = {
   /** The title of the panel, for example `{ id: 'itemForm.links' }` */
@@ -26,6 +37,11 @@ export type SidebarPanelCommonProps = {
    * does not show it when it is 0.
    */
   count?: number;
+  /**
+   * The text that says what the panel is for. A "?" button shows after the
+   * title, and a click on it opens the text.
+   */
+  help?: SidebarPanelHelp;
   /** The content of the panel, for example an InfoList */
   children: ReactNode;
   /**
@@ -85,6 +101,7 @@ function BaseSidebarPanel({
   collapse,
   title,
   titleLevel = 3,
+  help,
   count,
   children,
   flush,
@@ -105,21 +122,32 @@ function BaseSidebarPanel({
 
   return (
     <div className="SidebarPanel">
-      <Heading level={titleLevel}>
-        <RawButton
-          className="SidebarPanel__header"
-          expandable={{ open, controls: contentId }}
-          onClick={() => setOpen(!open)}
-        >
-          <span className="SidebarPanel__header__title">
+      {/* The help is a button, thus it cannot be in the button of the title.
+          The button of the title covers the header with its ::after, and the
+          help stays above it. */}
+      <div className="SidebarPanel__header">
+        <Heading level={titleLevel} className="SidebarPanel__header__heading">
+          <RawButton
+            className="SidebarPanel__header__title"
+            expandable={{ open, controls: contentId }}
+            onClick={() => setOpen(!open)}
+          >
             {tc(title)}
             {count !== undefined && count > 0 && (
               <span className="SidebarPanel__header__count">{count}</span>
             )}
-          </span>
-          <DisclosureChevron open={open} />
-        </RawButton>
-      </Heading>
+          </RawButton>
+        </Heading>
+        {help && (
+          <Help docsUrl={help.docsUrl} ariaLabel={{ id: 'sidebarPanel.help' }}>
+            {help.text}
+          </Help>
+        )}
+        <DisclosureChevron
+          open={open}
+          className="SidebarPanel__header__chevron"
+        />
+      </div>
       {open && (
         <div
           id={contentId}

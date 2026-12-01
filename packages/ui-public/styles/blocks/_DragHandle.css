@@ -29,6 +29,9 @@
   /* The width of the column at the left of an element, where the handle of
      a "gutter" drag handle goes */
   --DragHandle-gutter: 20px;
+  /* The width of that column for .DragHandle--gutter-wide. A list that puts
+     other buttons in the column of its grips reads it. */
+  --DragHandle-gutter-wide: 32px;
 }
 /* Puts the handle in the gutter at the left of its element, so the handle
    does not push the content of the element to the right. The element must
@@ -44,5 +47,5 @@
   width: var(--DragHandle-gutter);
 }
 .DragHandle--gutter-wide {
-  width: 32px;
+  width: var(--DragHandle-gutter-wide);
 }

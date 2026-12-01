@@ -50,29 +50,35 @@ function toLayoutColumns({
 // The smallest width in pixels of a column without its own `minWidth`
 const DEFAULT_MIN_COLUMN_PIXELS = 120;
 
-// The columns that fit in `availableWidth` (in pixels) at their smallest
-// width. When they do not all fit, the columns with the lowest priority go
-// away first (of two columns with the same priority, the last one). The
-// first column always stays. The other columns share the width of the hidden
-// columns. The stored layout does not change: on a wider table, the hidden
-// columns come back.
+// The columns that the table shows: the columns without `hidden` that fit in
+// `availableWidth` (in pixels) at their smallest width. Without an
+// `availableWidth`, all the columns without `hidden` show. When they do not
+// all fit, the columns with the lowest priority go away first (of two columns
+// with the same priority, the last one). The first column always stays. The
+// other columns share the width of the hidden columns. The stored layout does
+// not change: on a wider table, the hidden columns come back.
 export function fitTableLayout(
   resolved: ResolvedTableLayout,
   columnsByName: Map<string, TableColumn>,
   availableWidth: number | undefined,
 ): ResolvedTableLayout {
-  if (availableWidth === undefined) {
-    return resolved;
-  }
-
   const minWidth = (name: string) =>
     columnsByName.get(name)?.minWidth ?? DEFAULT_MIN_COLUMN_PIXELS;
   const priority = (name: string) => columnsByName.get(name)?.priority ?? 0;
 
-  const names = [...resolved.columnNames];
+  const notHidden = resolved.columnNames.filter(
+    (name) => !columnsByName.get(name)?.hidden,
+  );
+  // A table shows one column at least
+  const names =
+    notHidden.length > 0 ? notHidden : resolved.columnNames.slice(0, 1);
   let total = names.reduce((sum, name) => sum + minWidth(name), 0);
 
-  while (names.length > 1 && total > availableWidth) {
+  while (
+    availableWidth !== undefined &&
+    names.length > 1 &&
+    total > availableWidth
+  ) {
     let dropIndex = names.length - 1;
 
     for (let index = names.length - 2; index >= 1; index -= 1) {

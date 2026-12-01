@@ -63,7 +63,11 @@ export type PopoverProps = {
 export function floatingMiddleware(offsetOptions: OffsetOptions): Middleware[] {
   return [
     offset(offsetOptions),
-    flip(),
+    // When the two sides of the placement have no space, the floating
+    // element goes to the other axis. Thus it never goes out of the
+    // viewport. The overflow on the cross axis does not cause this flip:
+    // shift() moves the element along its side.
+    flip({ crossAxis: 'alignment', fallbackAxisSideDirection: 'end' }),
     shift({ padding: 8 }),
     // Tall content can use --Popover-available-height as its maximum height.
     size({

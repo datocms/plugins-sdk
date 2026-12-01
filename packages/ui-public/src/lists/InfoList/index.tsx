@@ -11,7 +11,11 @@ export type {
   InfoListUserProps,
   InfoListUserTriggerProps,
 } from './User';
-export type { InfoListValueProps, InfoListValueTriggerProps } from './Value';
+export type {
+  InfoListValueButtonProps,
+  InfoListValueProps,
+  InfoListValueTriggerProps,
+} from './Value';
 
 export type InfoListProps = {
   className?: string;

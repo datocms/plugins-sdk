@@ -41,10 +41,12 @@
     border-width 0.1s var(--material-ease),
     border-radius 0.1s var(--material-ease);
 }
-/* Only a script gives the focus to the content (see the mode prop). The
-   content is a scroll container, not a control, thus it shows no ring. */
-.Pane__content:focus {
-  outline: none;
+/* Only a script gives the focus to the content (see the mode prop and
+   Main). The content is a scroll container, not a control, thus it shows
+   no ring. The ring of _base.css is a box-shadow, and it shows after a key
+   press: the overflow of the pane clips all of it but the top edge. */
+:where(.Pane__content):focus-visible {
+  box-shadow: none;
 }
 .Pane--mode .Pane__content {
   margin: calc(var(--row-inset) / 2);

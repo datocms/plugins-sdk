@@ -7,6 +7,7 @@ export {
   type ActionLevel,
   type ActionSource,
   ActionsProvider,
+  type ActionTarget,
   GENERAL_ACTION_GROUP,
   LIST_ACTION_GROUP,
   type PaletteAction,

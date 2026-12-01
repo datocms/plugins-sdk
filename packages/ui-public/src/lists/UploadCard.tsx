@@ -18,6 +18,7 @@ import {
 } from '../content/UploadPreview/upload';
 import { useTranslation } from '../i18n';
 import type { Message } from '../Message';
+import Tooltip from '../overlays/Tooltip';
 import MediaCard, {
   type MediaCardAction,
   type MediaCardCaption,
@@ -211,10 +212,12 @@ const PreviewModeCard = forwardRef<HTMLDivElement, UploadCardPreviewModeProps>(
     return (
       <MediaCard {...cardProps} ref={ref} caption={cardCaption}>
         {threatDetected && (
-          <div className="UploadCard__antivirus-badge" title={threatLabel}>
-            <Status.BanIcon />
-            <span>{threatLabel}</span>
-          </div>
+          <Tooltip label={threatLabel}>
+            <div className="UploadCard__antivirus-badge">
+              <Status.BanIcon />
+              <span>{threatLabel}</span>
+            </div>
+          </Tooltip>
         )}
         {children}
       </MediaCard>

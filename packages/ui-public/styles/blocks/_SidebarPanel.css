@@ -14,6 +14,7 @@
    content. The chevron is after the title. Before the title, it pushes the
    title out of line with the content, and the inset has no space for it. */
 .SidebarPanel__header {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   gap: var(--spacing-s);
@@ -22,21 +23,50 @@
   padding: var(--spacing-s)
     calc(var(--SidebarPanel-inset) - var(--SidebarPanel-header-margin));
   margin: var(--SidebarPanel-header-margin);
-  color: var(--color--ink);
-  text-align: left;
   user-select: none;
-  background-color: transparent;
   border-radius: var(--row-radius);
 
-  &:hover,
-  &:focus-visible {
+  /* The help has its own hover */
+  &:hover:not(:has(.Toolbar__help:hover)),
+  &:has(.SidebarPanel__header__title:focus-visible) {
     background-color: var(--color--surface-hover);
   }
 }
-.SidebarPanel__header__title {
-  flex: 1;
+.SidebarPanel__header__heading {
   min-width: 0;
+}
+/* The ::after covers the header, thus a click anywhere in the header opens
+   and closes the panel */
+.SidebarPanel__header__title {
+  padding: 0;
   font-weight: var(--font-weight-strong);
+  color: var(--color--ink);
+  text-align: left;
+  background-color: transparent;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+    border-radius: inherit;
+  }
+}
+/* The open chevron has a transform, thus it is above the ::after of the
+   title: without pointer events, a click on it goes to the title */
+.SidebarPanel__header__chevron {
+  margin-left: auto;
+  pointer-events: none;
+
+  .SidebarPanel__header:hover:not(:has(.Toolbar__help:hover)) & {
+    color: var(--chevron-color, var(--color--ink));
+  }
+}
+/* The help (a Dropdown) stays above the ::after of the title. The negative
+   margin keeps the header as tall as a header with no help. */
+.SidebarPanel__header > .Dropdown {
+  z-index: 1;
+  display: flex;
+  margin-block: calc(-1 * var(--spacing-s));
 }
 .SidebarPanel__header__count {
   margin-left: var(--spacing-s);

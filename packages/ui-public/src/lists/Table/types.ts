@@ -27,6 +27,12 @@ export type TableColumn<R = any> = {
    */
   priority?: number;
   /**
+   * The table does not show the column, but the layout keeps its place and
+   * its width. Use it for a column that shows only in some conditions (a wide
+   * viewport, an open pane), so that the choices of the user stay.
+   */
+  hidden?: boolean;
+  /**
    * The content of the cell of this column for a row. A row with its own
    * children does not use it.
    */

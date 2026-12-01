@@ -1,11 +1,22 @@
 import classNames from 'classnames';
-import React, { type ReactNode, useContext } from 'react';
+import React, {
+  type ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Generic } from '../../../icons/index';
 import DropdownContext from '../../actions/Dropdown/DropdownContext';
 import { useTranslation } from '../../i18n';
 import { type TextMessage } from '../../Message';
 import Tooltip from '../../overlays/Tooltip';
 import RawButton from '../../semantic/RawButton';
+import {
+  GAP_SELECTOR,
+  LABEL_FITS_ATTRIBUTE,
+  watchEndGap,
+} from '../../utils/pointerNearGap';
 
 // The pieces that `InsertGap` and its picture at rest (`Static.tsx`) render
 
@@ -17,7 +28,8 @@ export type InsertGapBaseProps = {
   position: 'before' | 'after';
   /**
    * What a click on the gap does. For example "Add a block". It is the
-   * accessible name of the gap and the text of the tooltip of the small
+   * accessible name of the gap and the tooltip text of the small button. In
+   * a list with free space on its left, it also shows next to the small
    * button.
    */
   label: TextMessage;
@@ -29,47 +41,77 @@ export type BarProps = {
   open?: boolean;
 };
 
-// The small button in the gutter and the line in the gap are only pictures:
-// the bar is the button.
+// The script of the list writes on the gap if the margin has space for the
+// label (see pointerNearGap). It changes the DOM directly, thus the bar
+// watches the attribute to know it.
+function useLabelInMargin() {
+  const labelRef = useRef<HTMLSpanElement | null>(null);
+  const [labelInMargin, setLabelInMargin] = useState(false);
+
+  useEffect(() => {
+    const gap = labelRef.current?.closest(GAP_SELECTOR);
+
+    if (!gap) {
+      return undefined;
+    }
+
+    const read = () => setLabelInMargin(gap.hasAttribute(LABEL_FITS_ATTRIBUTE));
+    const observer = new MutationObserver(read);
+
+    read();
+    observer.observe(gap, {
+      attributes: true,
+      attributeFilter: [LABEL_FITS_ATTRIBUTE],
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
+  return { labelRef, labelInMargin };
+}
+
+// The small button, its label and the line in the gap are only pictures: the
+// bar is the button.
 export const Bar = ({ label, onTrigger, open }: BarProps) => {
   // Out of a dropdown, "open" is not set. Then the bar is a plain button.
   const { triggerId, menuId } = useContext(DropdownContext);
   const { tm } = useTranslation();
   const labelText = tm(label);
-
-  const content = (
-    <>
-      {/* At the left, so the tooltip does not cover the grips of the items
-        above and below */}
-      <Tooltip placement="left" label={labelText}>
-        <span className="InsertGap__plus">
-          <Generic.AddIcon />
-        </span>
-      </Tooltip>
-      <span className="InsertGap__line" />
-    </>
-  );
+  const { labelRef, labelInMargin } = useLabelInMargin();
 
   // The bar acts on "click", thus Enter and Space already open the menu
-  return open === undefined ? (
+  const bar = (
     <RawButton
       className="InsertGap__bar"
       ariaLabel={labelText}
       onClick={onTrigger}
+      {...(open === undefined
+        ? undefined
+        : {
+            id: triggerId,
+            haspopup: 'menu' as const,
+            expandable: { open, controls: menuId },
+          })}
     >
-      {content}
+      {/* The label is also the name of the bar. Thus a screen reader does
+        not read it two times. */}
+      <span ref={labelRef} className="InsertGap__label" aria-hidden="true">
+        {labelText}
+      </span>
+      <span className="InsertGap__plus">
+        <Generic.AddIcon />
+      </span>
+      <span className="InsertGap__line" />
     </RawButton>
-  ) : (
-    <RawButton
-      id={triggerId}
-      className="InsertGap__bar"
-      ariaLabel={labelText}
-      onClick={onTrigger}
-      haspopup="menu"
-      expandable={{ open, controls: menuId }}
-    >
-      {content}
-    </RawButton>
+  );
+
+  // The tooltip opens on all the bar, also on the line. It is at the left,
+  // so it does not cover the grips of the items above and below. It has the
+  // text of the label, thus it does not open when the label shows.
+  return (
+    <Tooltip placement="left" label={!labelInMargin && labelText}>
+      {bar}
+    </Tooltip>
   );
 };
 
@@ -77,12 +119,25 @@ type GapFrameProps = Pick<InsertGapBaseProps, 'position'> & {
   children: ReactNode;
 };
 
-export const GapFrame = ({ position, children }: GapFrameProps) => (
-  <div
-    className={classNames('InsertGap', `InsertGap--${position}`)}
-    // See GAP_SELECTOR in pointerNearGap
-    data-gap=""
-  >
-    {children}
-  </div>
-);
+export const GapFrame = ({ position, children }: GapFrameProps) => {
+  const ref = useRef<HTMLDivElement | null>(null);
+
+  useEffect(
+    () =>
+      position === 'after' && ref.current
+        ? watchEndGap(ref.current)
+        : undefined,
+    [position],
+  );
+
+  return (
+    <div
+      ref={ref}
+      className={classNames('InsertGap', `InsertGap--${position}`)}
+      // See GAP_ATTRIBUTE in pointerNearGap. The bar finds the gap with it.
+      data-gap={position}
+    >
+      {children}
+    </div>
+  );
+};

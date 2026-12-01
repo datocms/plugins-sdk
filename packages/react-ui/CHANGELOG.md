@@ -1,5 +1,118 @@
 # datocms-react-ui
 
+## 3.1.0-next.11
+
+### Minor Changes
+
+- An action can name the entity that it changes with `target`: an `id` and a `label`. A command palette lists the actions of the most specific target first, with the label as their heading. `useReadPaletteActions` gives the `target` of each action.
+  
+  ```tsx
+  useRegisterActions([
+    {
+      id: 'record.duplicate',
+      name: 'Duplicate the record',
+      target: { id: `record.${record.id}`, label: record.title },
+      run: duplicate,
+    },
+  ]);
+  ```
+- The last `InsertGap` of a list always shows its "+" and its thin line, also when the pointer is far from it, when it is a gap with `position="after"`. Thus the user sees that the list can get more items. Its accent line and its label still show only on the gap or near the pointer. A list in an item of another list keeps its last gap hidden until the pointer is near.
+- The gaps of an `InsertGap` list show a button with their label next to the "+", instead of the "+" alone with a tooltip, when the list has free space on its left: for example a list in a page with wide margins. You do not turn it on: a list with `insertGapListProps` measures the space.
+  
+  What the user sees:
+  
+  - When the pointer is near a gap, the label of the gap ("Add a section") shows on the left of the "+".
+  - Only one label shows at a time: the label of the gap nearest to the pointer.
+  - When a list is in an item of another list, all the "+" buttons are in one column on the left of the outer list. The outer element can also be a frame with no gaps of its own.
+  - When the space on the left is too small for the label, each gap shows only the "+", in the gutter of its own list, and the label is in its tooltip.
+  - A label never goes out of the surface of its list (a dialog, a panel, a card), and it never covers an element in the margin, for example a column at the side of the list.
+  
+  Two sets of props tell the list about the page around it:
+  
+  - `insertGapMarginBoundaryProps`, for an element that draws a frame around the list: the labels show only when they fit inside that element.
+  - `insertGapMarginObstacleProps`, for an element that is in the space on the left of the list, for example a title at the side. A gap whose label covers that element shows only its "+". The other gaps show their label.
+  
+  The tooltip of a gap now opens when the pointer is anywhere on the gap, not only on the "+", and when the gap has the keyboard focus.
+- `InsertGap` takes `menuMinWidth`, the minimum width of its menu in pixels. Give it when a button of the page opens a menu with the same options, so the two menus look the same.
+- `InsertGap` reads `--InsertGap-rest`, which you can set on a gap: `1` shows its "+" and its thin line also when the pointer is far, `0` shows them only near the pointer. The default is `1` for the gap at the end of the outermost list and `0` for the other gaps, and a plain rule of your stylesheet changes it. While the line of a drag is at the place of a gap with `position="after"`, the gap hides its "+" and its line, whatever the value.
+  
+  The label of a gap in the margin shows also when it is above an element of its own list, for example a grip in the gutter of the rows.
+  
+  The pointer on an item of a nested list shows the gap above or below the item that holds the list only when it is on the first or the last item of that list. On another item of the nested list, it shows only the two gaps of that item.
+- A `Modal` can keep the page under it readable. Give `backdrop="dim"`: the page stays sharp and only a little darker. Use it for a dialog that acts on the page under it, like a command palette. The default, `"blur"`, blurs and dims the page.
+- A `SidebarPanel` can explain itself. Give `help` with the text, and `docsUrl` for a "Learn more" link. A "?" button shows after the title, and a click on it opens the text:
+  
+  ```tsx
+  <SidebarPanel
+    title="Private plans"
+    help={{
+      text: 'The plans that are not public. Turn on the plans that this client can choose.',
+      docsUrl: 'https://example.com/docs/private-plans',
+    }}
+  >
+    …
+  </SidebarPanel>
+  ```
+  
+  `Toolbar.Help` has an `ariaLabel` prop, for a help that is not about a page.
+- A `SwitchInput` can have a control at the end of its label, for example a button that opens the details of the setting. Give `labelExtras={{ renderInfo }}`:
+  
+  ```tsx
+  <SwitchInput
+    label="Client Starter"
+    labelExtras={{
+      renderInfo: () => (
+        <Button iconOnly icon={InfoIcon} label="Details of the plan" onClick={openDetails} />
+      ),
+    }}
+    value={enabled}
+    onChange={setEnabled}
+  />
+  ```
+  
+  A click on the control does not flip the switch, also in a `SwitchList` and when the switch is disabled or read-only. The switch takes its name only from the text of the label.
+  
+  The label of a disabled or read-only switch does not show the pointer cursor. In a `SwitchList`, this is true for the whole row.
+  
+  A `SwitchInput` also has a `tooltip` prop, for example for the reason why it is disabled. In a `SwitchList`, the tooltip shows on the whole row. The text is also a part of the description of the switch for a screen reader.
+  
+  `InfoList.Value.Button` is a value of a row that a click opens, for example the details of a plan. It has the look of `InfoList.Value.Trigger`, with an icon of your choice in the place of the chevron. Its `tooltip` says what the click does:
+  
+  ```tsx
+  <InfoList.Row title="Plan">
+    <InfoList.Value.Button
+      label="Professional"
+      icon={InfoIcon}
+      tooltip="Details of the plan"
+      onClick={openDetails}
+    />
+  </InfoList.Row>
+  ```
+  
+  The title of a row of an `InfoList` has more space before its value, so a long value does not touch the title.
+  
+  The full date of a `TimeCell` and the label of the antivirus badge of an `UploadCard` show in a `Tooltip`, not in a native `title`: the tooltip has the look and the delay of the other tooltips.
+- A column of a `Table` can have `hidden`. The table does not show the column, but the layout keeps its place and its width. Use it for a column that shows only in some conditions, for example on a wide viewport:
+  
+  ```tsx
+  const columns = [
+    { name: 'name', label: 'Name' },
+    { name: 'domain', label: 'Domain', hidden: isNarrow },
+  ];
+  ```
+  
+  When `hidden` goes back to false, the column shows again as the user left it. The columns menu lists a hidden column with the visible columns.
+
+### Patch Changes
+
+- The capital letters of the label of a button are in the middle of the button, at the height of its icons (`Button`, `SplitButton`, `Dropdown` triggers). The label uses `text-box`, and a browser without it keeps the old position. The size of a button does not change.
+- `F` is the only key of the filter of `Toolbar.FilterToggle`. `/` does not open the filter: it stays free for the search of the host app.
+- A `Tooltip`, a `HoverCard` and a `Popover` stay in the viewport. When the two sides of their placement have no space, they open on the other axis: a card at the right of a wide row opens below the row.
+  
+  In a read-only `CardList` (`actionsVisibility="always"`), an item in a `HoverCard` keeps the hover surface while its card is open.
+- A command palette lists the keys of the layout only in a search: the toggles of the sidebars of `SplitPane` and of `ListDetail`, the filter of `Toolbar.FilterToggle`, and the list of the shortcuts. Before a search, the actions on the content of the page come first.
+- The triangle of a published version that is not valid is solid again, thus it is different from the outline triangle of the current version (`ItemValidityTriangles`, `VersionValidityTriangle`).
+
 ## 3.1.0-next.10
 
 ### Minor Changes

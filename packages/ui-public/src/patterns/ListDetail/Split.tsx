@@ -147,6 +147,9 @@ function useDetailActions(
       name: { id: 'sidebar.toggleRight' },
       icon: Misc.SidebarFlipIcon,
       shortcut: { key: ']' },
+      // A command palette lists it only in a search: before a search, the
+      // actions on the content of the page come first
+      palette: 'searchOnly',
       applicable: () => isOpen || Boolean(onReopen),
       run: () => (isOpen ? onClose() : onReopen?.()),
     },

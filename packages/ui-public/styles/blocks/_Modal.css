@@ -28,6 +28,11 @@
   animation: Modal__backdrop__appear 0.2s var(--ease-out);
   animation-fill-mode: both;
 }
+/* The user reads the page through the backdrop: the dialog acts on it */
+.Modal__backdrop--dim {
+  background: var(--color--overlay--surface);
+  backdrop-filter: none;
+}
 .Modal__content {
   /* The space between the edges of the panel and its content. The title of
      the header, the body and the footer line up on it. Content with

@@ -237,9 +237,28 @@
     }
   }
 }
+/* The label of a switch that the user cannot change does not look like a
+   control. In a SwitchList, the ::after of the label covers the row, thus
+   the whole row gets the cursor. */
+.SwitchInput:has(
+    .SwitchInput__checkbox:disabled,
+    .SwitchInput__switch--read-only
+  ) {
+  .SwitchInput__label,
+  .SwitchInput__label .form__label {
+    cursor: default;
+  }
+}
 /* The links stay above the ::after of the label, thus they still open */
 .SwitchList :is(.SwitchInput__reason, .form__hint) a {
   position: relative;
+}
+/* The info of a label is before the ::after of the label in the tree, thus
+   it needs a z-index to stay above it. A click on it does not change the
+   switch, also when the switch is disabled or read-only. */
+.SwitchList .form__label > :not(.form__label__text) {
+  position: relative;
+  z-index: 1;
 }
 /* The reason is at the end of the line of the label, because the label
    grows. When the two do not fit on one line, the reason wraps under the

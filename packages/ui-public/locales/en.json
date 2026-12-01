@@ -155,6 +155,7 @@
   "sidebar.show": "Show sidebar",
   "sidebar.toggleLeft": "Toggle the left sidebar",
   "sidebar.toggleRight": "Toggle the right sidebar",
+  "sidebarPanel.help": "About this section",
   "slate.slash.blockquote.title": "Quote",
   "slate.toolbarButton.bulletedList": "Bulleted list",
   "slate.toolbarButton.code": "Mark as code",

@@ -1,8 +1,9 @@
 import classNames from 'classnames';
-import React, { isValidElement, useCallback } from 'react';
+import React, { isValidElement, type ReactNode, useCallback } from 'react';
 import { useAutoincrementIntegerId } from '../hooks/useAutoincrementIntegerId';
 import { useTranslation } from '../i18n';
-import { type Message } from '../Message';
+import { type Message, type TextMessage } from '../Message';
+import Tooltip from '../overlays/Tooltip';
 import { useFieldInput } from './FieldWrapper';
 import { getEditState } from './getEditState';
 import {
@@ -22,6 +23,21 @@ export type SwitchInputProps = BaseInputComponentPropsFieldWithReadOnly<
    * Do not give a `label` to a `FieldWrapper` around the switch.
    */
   label: Message;
+  /** The parts of the label that are not its text */
+  labelExtras?: {
+    /**
+     * Renders a control at the end of the label, for example a button that
+     * opens the details of the setting. A click on it does not flip the
+     * switch, and its name is not a part of the name of the switch.
+     */
+    renderInfo?: () => ReactNode;
+  };
+  /**
+   * A tooltip for the switch, for example the reason why it is disabled. In
+   * a `SwitchList`, it shows on the whole row. It is also a part of the
+   * description of the switch for a screen reader.
+   */
+  tooltip?: TextMessage | null;
   /**
    * Another setting forces the value to true, for example a permission that
    * a role gets from another role. An off switch then shows as on and faded,
@@ -43,8 +59,17 @@ export type SwitchInputProps = BaseInputComponentPropsFieldWithReadOnly<
 };
 
 const SwitchInput = React.memo(function SwitchInput(props: SwitchInputProps) {
-  const { tc } = useTranslation();
-  const { label, value, name, forcedOn, onChange, onBlur } = props;
+  const { tc, tm } = useTranslation();
+  const {
+    label,
+    labelExtras,
+    tooltip,
+    value,
+    name,
+    forcedOn,
+    onChange,
+    onBlur,
+  } = props;
   // The label of a field can hold a menu button. Its name would join the
   // name of the switch, thus the switch points to the text of the label.
   const {
@@ -81,11 +106,19 @@ const SwitchInput = React.memo(function SwitchInput(props: SwitchInputProps) {
     e.preventDefault();
   }, []);
 
+  // The control in the label has its own name. Thus the switch takes its
+  // name only from the text of the label.
+  const info = !isValidElement(label) && labelExtras?.renderInfo?.();
+  const labelTextId = info ? `${checkboxId}-label` : undefined;
+
   const showsForcedOn = Boolean(forcedOn && !value);
   const reasonId = `${checkboxId}-forced-reason`;
+  const tooltipText = tooltip ? tm(tooltip) : undefined;
+  const tooltipId = `${checkboxId}-tooltip`;
   const describedBy =
-    [ariaDescribedBy, showsForcedOn && reasonId].filter(Boolean).join(' ') ||
-    undefined;
+    [ariaDescribedBy, showsForcedOn && reasonId, tooltipText && tooltipId]
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   const reasonElement = showsForcedOn && forcedOn && (
     <div
@@ -102,7 +135,10 @@ const SwitchInput = React.memo(function SwitchInput(props: SwitchInputProps) {
         label
       ) : (
         <label htmlFor={checkboxId} className="form__label">
-          <span className="form__label__text">{tc(label)}</span>
+          <span className="form__label__text" id={labelTextId}>
+            {tc(label)}
+          </span>
+          {info}
         </label>
       )}
     </span>
@@ -113,39 +149,51 @@ const SwitchInput = React.memo(function SwitchInput(props: SwitchInputProps) {
   // reads the state of the checkbox with the "+" selector.
   return (
     <>
-      <div className={classNames('SwitchInput', inList && 'SwitchInput--row')}>
-        {inList && (
-          <div className="SwitchInput__text">
-            {labelElement}
-            {reasonElement}
-          </div>
-        )}
-        <input
-          type="checkbox"
-          id={checkboxId}
-          name={name}
-          className="SwitchInput__checkbox"
-          checked={value ?? false}
-          onChange={handleChange}
-          disabled={disabled}
-          readOnly={showsReadOnly}
-          aria-readonly={showsReadOnly || undefined}
-          aria-labelledby={ariaLabelledBy}
-          aria-invalid={ariaInvalid}
-          aria-describedby={describedBy}
-          aria-required={ariaRequired}
-        />
-        <label
-          htmlFor={checkboxId}
-          onMouseDown={preventFocus}
-          className={classNames('SwitchInput__switch', {
-            'SwitchInput__switch--forced-on': showsForcedOn,
-            'SwitchInput__switch--disabled': disabled,
-            'SwitchInput__switch--read-only': showsReadOnly,
-          })}
-        />
-        {!inList && labelElement}
-      </div>
+      {/* The tooltip is at the end of the row where the switch is */}
+      <Tooltip label={tooltipText} placement={inList ? 'top-end' : 'top-start'}>
+        <div
+          className={classNames('SwitchInput', inList && 'SwitchInput--row')}
+        >
+          {inList && (
+            <div className="SwitchInput__text">
+              {labelElement}
+              {reasonElement}
+            </div>
+          )}
+          <input
+            type="checkbox"
+            id={checkboxId}
+            name={name}
+            className="SwitchInput__checkbox"
+            checked={value ?? false}
+            onChange={handleChange}
+            disabled={disabled}
+            readOnly={showsReadOnly}
+            aria-readonly={showsReadOnly || undefined}
+            aria-labelledby={ariaLabelledBy ?? labelTextId}
+            aria-invalid={ariaInvalid}
+            aria-describedby={describedBy}
+            aria-required={ariaRequired}
+          />
+          <label
+            htmlFor={checkboxId}
+            onMouseDown={preventFocus}
+            className={classNames('SwitchInput__switch', {
+              'SwitchInput__switch--forced-on': showsForcedOn,
+              'SwitchInput__switch--disabled': disabled,
+              'SwitchInput__switch--read-only': showsReadOnly,
+            })}
+          />
+          {!inList && labelElement}
+          {/* A disabled switch takes no focus, thus the tooltip does not open
+            from the keyboard: the description gives the text */}
+          {tooltipText && (
+            <span id={tooltipId} className="visually-hidden">
+              {tooltipText}
+            </span>
+          )}
+        </div>
+      </Tooltip>
       {!inList && reasonElement}
     </>
   );

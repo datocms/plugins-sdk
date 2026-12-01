@@ -25,6 +25,12 @@
   --InsertGap-size: var(--spacing-l);
   --InsertGap-gutter: var(--DragHandle-gutter);
 }
+/* The line of a drag below the last row is at the place of the gap: the gap
+   then hides its "+" and its line (see _InsertGap.css) */
+.TableList:has(.TableList__row:last-child > .DropIndicator--bottom)
+> .InsertGap {
+  --InsertGap-no-drop: 0;
+}
 .TableList--disabled {
   --TableList-action-width: 0px;
 }

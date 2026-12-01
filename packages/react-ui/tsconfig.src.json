@@ -1,4 +1,8 @@
 {
   "extends": "../ui-public/tsconfig.json",
-  "include": ["src", "../ui-public/src/svg.d.ts", "../ui-public/src/modules.d.ts"]
+  "include": [
+    "src",
+    "../ui-public/src/svg.d.ts",
+    "../ui-public/src/modules.d.ts"
+  ]
 }

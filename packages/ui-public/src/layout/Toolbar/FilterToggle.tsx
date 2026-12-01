@@ -22,8 +22,8 @@ export type FilterToggleProps = {
   /** Opens or closes the filter ("onToggle" of useFilterToolbar) */
   onClick: () => void;
   /**
-   * Opens the filter ("onOpen" of useFilterToolbar). `F` and `/` run it while
-   * the pointer or the focus is in the Pane, and the tooltip shows the keys.
+   * Opens the filter ("onOpen" of useFilterToolbar). `F` runs it while
+   * the pointer or the focus is in the Pane, and the tooltip shows the key.
    */
   onOpen?: () => void;
 };
@@ -33,11 +33,10 @@ const FILTER_LIST_ACTION_ID = 'list.filter';
 const FILTER_FIELD = 'input, textarea, select';
 
 /**
- * Registers `F` and `/`, the keys that open the filter of the list and move
- * the focus to it, while the pointer or the focus is in the Pane of the
- * list. When the list is at the side of a split, the keys are on in all the
- * split. Out of a Pane, the keys are on for the page. `undefined` registers
- * nothing.
+ * Registers `F`, the key that opens the filter of the list and moves the
+ * focus to it, while the pointer or the focus is in the Pane of the list.
+ * When the list is at the side of a split, the key is on in all the split.
+ * Out of a Pane, the key is on for the page. `undefined` registers nothing.
  */
 function useFilterListAction(open: (() => void) | undefined) {
   const pane = usePaneRegion();
@@ -64,7 +63,11 @@ function useFilterListAction(open: (() => void) | undefined) {
         name: { id: 'hotkeys.filterList' },
         icon: Generic.SearchIcon,
         group: LIST_ACTION_GROUP,
-        shortcut: [{ key: 'f' }, { key: '/' }],
+        // `/` is the key of the search of the app, not of the filter of a list
+        shortcut: { key: 'f' },
+        // A command palette lists it only in a search: before a search, the
+        // actions on the content of the page come first
+        palette: 'searchOnly',
         run,
       },
     ];

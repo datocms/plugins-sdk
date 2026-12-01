@@ -143,12 +143,15 @@
 }
 /* In a list to read, the value of a row can be far from its title: the
    hover helps the eye to follow the row. The cursor does not change,
-   because the row does not open. */
+   because the row does not open. While the HoverCard of an item is open
+   (data-open), its row keeps the surface. Thus the row of the card shows
+   when the pointer is in the card or the focus opened it. */
 .CardList--actions-always > .CardList__items
   > .CardList__item
   > .CardList__row {
   @media (hover: hover) {
-    &:hover {
+    &:hover,
+    .CardList__item[data-open] > & {
       background: var(--color--surface-hover);
     }
   }

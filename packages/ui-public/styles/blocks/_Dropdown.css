@@ -19,16 +19,27 @@
   width: 100%;
   width: auto;
   max-width: 100%;
+  /* One line of text: the box of the value is lower than a line (see
+     "text-box" in _button.css) */
+  min-height: 1lh;
   padding: 0;
   white-space: nowrap;
 
-  /* A long value gets an ellipsis, and the chevron always shows */
+  /* A long value gets an ellipsis, and the chevron always shows. The box of
+     the value is the same as the box of the label of a button. */
   > span {
     position: relative;
-    top: 0.06em;
     min-width: 0;
-    overflow: hidden;
+    overflow-x: clip;
+    overflow-y: visible;
     text-overflow: ellipsis;
+    text-box: trim-both cap alphabetic;
+  }
+  @supports not (text-box: trim-both cap alphabetic) {
+    > span {
+      top: 0.06em;
+      overflow: hidden;
+    }
   }
   svg {
     display: inline-block;

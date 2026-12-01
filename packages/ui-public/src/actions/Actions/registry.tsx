@@ -11,7 +11,7 @@ import React, {
 } from 'react';
 import { Editor } from '../../../icons/index';
 import { type HostServices, useHostServices } from '../../HostServicesProvider';
-import { type TextMessage } from '../../Message';
+import { type Message, type TextMessage } from '../../Message';
 import randomKey from '../../utils/randomKey';
 import { type SvgIcon } from '../../utils/types';
 import {
@@ -56,6 +56,21 @@ export const LIST_ACTION_GROUP: ActionGroup = {
   id: 'list',
   name: { id: 'actionGroups.list' },
   icon: Editor.RecordListIcon,
+};
+
+/**
+ * The entity that an action changes, for example the open record or the
+ * row with the focus. The command palette lists the actions of the
+ * entity first, with the `label` as their heading.
+ */
+export type ActionTarget = {
+  /**
+   * The stable name of the entity, for example `'record.123'`. The actions
+   * with the same `id` go together under the label.
+   */
+  id: string;
+  /** The entity as the command palette shows it, for example its title */
+  label: Message;
 };
 
 /** A thing that the user can do, with its keys */
@@ -115,6 +130,12 @@ export type Action = {
    * @default 'listed'
    */
   palette?: 'listed' | 'searchOnly' | 'hidden';
+  /**
+   * The entity that the action changes. When more entities have actions,
+   * the command palette shows the most specific one: a row wins over the
+   * page.
+   */
+  target?: ActionTarget;
 };
 
 /**
@@ -149,6 +170,7 @@ export type ActionInfo = {
 export type PaletteAction = ActionInfo & {
   keywords: string[];
   palette: 'listed' | 'searchOnly';
+  target: ActionTarget | undefined;
   /**
    * Runs the action, if its component is still mounted and the action
    * still applies. Gives `false` when the action did not run.
@@ -351,11 +373,13 @@ class ActionsRegistry {
     return layer.kind === 'popover' || this.coveringLayerIds.has(layer.id);
   }
 
-  private isActive(entry: Entry) {
+  private isActive(entry: Entry, { anyRegion = false } = {}) {
     const { action, registration } = entry;
     const { region, layer, level } = registration;
 
-    if (region && !region.hovered && !region.focused) return false;
+    if (!anyRegion && region && !region.hovered && !region.focused) {
+      return false;
+    }
     if (action.applicable && !action.applicable()) return false;
     // A layer that closes (an animation) is not on: its actions do not run
     if (layer !== ROOT_LAYER && !this.layers.includes(layer)) return false;
@@ -378,16 +402,49 @@ class ActionsRegistry {
     return entries.sort(byPrecedence);
   }
 
-  /** The active actions, the winner first. A winner hides its id below. */
-  activeEntries() {
+  /**
+   * The active actions, the winner first. A winner hides its id below.
+   * Without `pointerRegions`, a region is active only while the focus is in
+   * it.
+   */
+  activeEntries({ pointerRegions = true } = {}) {
     const seen = new Set<string>();
     const inActiveRegion = ({ registration: { region } }: Entry) =>
-      !region || region.hovered || region.focused;
+      !region || region.focused || (pointerRegions && region.hovered);
     return this.entries(inActiveRegion).filter((entry) => {
       if (seen.has(entry.action.id) || !this.isActive(entry)) return false;
       seen.add(entry.action.id);
       return true;
     });
+  }
+
+  /**
+   * The actions for the command palette, the winner first. A region is in
+   * when the focus is in it. We do not read the region under the pointer,
+   * because the user then gets the actions of a row that the pointer was on
+   * by chance. A region without the focus gives only the actions that no
+   * other region has: the selection of the list of a pane is in, and the
+   * actions of a row are out, because each row has them.
+   */
+  paletteEntries() {
+    const focused = this.activeEntries({ pointerRegions: false });
+    const taken = new Set(focused.map((entry) => entry.action.id));
+    const others = new Map<string, Entry[]>();
+
+    for (const registration of Array.from(this.registrations)) {
+      if (!registration.region || registration.region.focused) continue;
+      for (const action of registration.actions()) {
+        const entry = { action, registration };
+        if (taken.has(action.id) || !this.isActive(entry, { anyRegion: true }))
+          continue;
+        others.set(action.id, [...(others.get(action.id) ?? []), entry]);
+      }
+    }
+
+    const alone = Array.from(others.values()).flatMap((entries) =>
+      entries.length === 1 ? entries : [],
+    );
+    return [...focused, ...alone];
   }
 
   /**
@@ -942,6 +999,7 @@ export function useRegisteredActions(): ActionInfo[] {
  * Gives a function that reads the actions for the command palette: the
  * active actions, the winner first, without the hidden ones. Read them
  * before the palette opens: its dialog turns off the actions under it.
+ * The pointer does not pick the actions of a region: see `paletteEntries`.
  */
 export function useReadPaletteActions() {
   const registry = useContext(RegistryContext);
@@ -949,7 +1007,7 @@ export function useReadPaletteActions() {
   return useCallback(
     (): PaletteAction[] =>
       registry
-        ? registry.activeEntries().flatMap((entry): PaletteAction[] => {
+        ? registry.paletteEntries().flatMap((entry): PaletteAction[] => {
             const palette = entry.action.palette ?? 'listed';
             if (palette === 'hidden') return [];
             return [
@@ -957,6 +1015,7 @@ export function useReadPaletteActions() {
                 ...infoOf(entry, true),
                 keywords: entry.action.keywords ?? [],
                 palette,
+                target: entry.action.target,
                 run: () => registry.rerun(entry, 'palette'),
               },
             ];
