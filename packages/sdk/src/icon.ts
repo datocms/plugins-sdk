@@ -24,25 +24,19 @@ export function isIcon(value: unknown): value is Icon {
  * 1. Grab the `viewBox` attribute from your SVG element (e.g., "0 0 24 24")
  * 2. Grab everything between the `<svg>` tags as the content (all the paths, circles, etc.)
  *
- * DatoCMS draws the icon as an SVG image, not as inline markup. Everything
- * that works in a static SVG image works: shapes, `<g>`, `<defs>`, gradients,
- * masks, clip paths, strokes, transforms, inline `style`.
+ * DatoCMS draws the icon as an SVG image, not as inline markup.
+ * Everything that works in a static SVG image works: shapes, `<g>`, `<defs>`, gradients, masks, clip paths, strokes, transforms, inline `style`.
  *
- * `currentColor` is the color of the surrounding interface, also in dark
- * mode. The root has `fill="currentColor"` by default, so a shape without its
- * own `fill` takes the color of the interface.
+ * `currentColor` is the color of the surrounding interface, also in dark mode.
+ * The root has `fill="currentColor"` by default, so a shape without its own `fill` takes the color of the interface.
  *
  * Limits:
- * - No scripts and no event handlers: the browser does not run them in an
- *   image.
- * - Nothing external is loaded: no external images, no web fonts, no `<use>`
- *   or `url()` references to other files or URLs. References inside the icon
- *   itself work (e.g. `fill="url(#myGradient)"`).
- * - `<text>` only uses the fonts installed on the computer of the viewer:
- *   convert text to paths.
+ * - No scripts and no event handlers: the browser does not run them in an image.
+ * - Nothing external is loaded: no external images, no web fonts, no `<use>` or `url()` references to other files or URLs.
+ * - References inside the icon itself work (e.g. `fill="url(#myGradient)"`).
+ * - `<text>` only uses the fonts installed on the computer of the viewer: convert text to paths.
  * - `content` can have at most 20,000 characters and at most 500 elements.
- *   An icon over one of these limits is not drawn at all, and DatoCMS logs an
- *   error in the browser console.
+ * - An icon over one of these limits is not drawn at all, and DatoCMS logs an error in the browser console.
  *
  * @example
  * ```typescript
@@ -65,8 +59,7 @@ export type SvgDefinition = {
   /**
    * The viewBox attribute from your SVG element (e.g., "0 0 24 24").
    * This defines the coordinate system and aspect ratio of the SVG.
-   * It must be four numbers, in at most 100 characters. If it is not,
-   * DatoCMS uses "0 0 24 24".
+   * It must be four numbers, in at most 100 characters. If it is not, DatoCMS uses "0 0 24 24".
    */
   viewBox: string;
 
