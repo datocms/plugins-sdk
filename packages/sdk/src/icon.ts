@@ -32,11 +32,9 @@ export function isIcon(value: unknown): value is Icon {
  *
  * Limits:
  * - No scripts and no event handlers: the browser does not run them in an image.
- * - Nothing external is loaded: no external images, no web fonts, no `<use>` or `url()` references to other files or URLs.
- * - References inside the icon itself work (e.g. `fill="url(#myGradient)"`).
+ * - Nothing external is loaded: no external images, no web fonts, no `<use>` or `url()` references to other files or URLs. References inside the icon itself work (e.g. `fill="url(#myGradient)"`).
  * - `<text>` only uses the fonts installed on the computer of the viewer: convert text to paths.
- * - `content` can have at most 20,000 characters and at most 500 elements.
- * - An icon over one of these limits is not drawn at all, and DatoCMS logs an error in the browser console.
+ * - `content` can have at most 20,000 characters and at most 500 elements. An icon over one of these limits is not drawn, and DatoCMS logs an error in the browser console.
  *
  * @example
  * ```typescript
