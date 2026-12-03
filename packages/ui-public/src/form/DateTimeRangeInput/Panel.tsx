@@ -6,7 +6,7 @@ import Button from '../../actions/Button';
 import { useDateSettings } from '../../content/DateSettings';
 import { useAutoincrementIntegerId } from '../../hooks/useAutoincrementIntegerId';
 import { useTranslation } from '../../i18n';
-import { timezoneOptions } from '../../utils/timezones';
+import { timezoneOption, timezoneOptions } from '../../utils/timezones';
 import CalendarGrid, {
   type SelectableDays,
 } from '../DateTimeInput/CalendarGrid';
@@ -251,6 +251,7 @@ export default function Panel({
             aria-label={t('dateTimeInput.timezone')}
             className="DateTimeRangeInput__timezone"
             options={timezoneOptions}
+            acceptValueNotIncludedInOptions={timezoneOption}
             value={timezone}
             onChange={(value) => value && onTimezoneChange(value)}
           />

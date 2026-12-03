@@ -1,25 +1,10 @@
-import classNames from 'classnames';
 import React, { useMemo } from 'react';
-import generateColorMapper from '../color/generateColorMapper';
 import { linearRgbToLuminance, srgbToLinear } from '../color/oklch';
 import { parseHexColor } from '../color/utils';
+import AvatarSquare, { hueForSeed } from './AvatarSquare';
+import { ditherCells, toPixelSquares } from './avatarPixels';
 
-/**
- * A hue number, not a color: the CSS gives the surface and the ink of each
- * hue from the semantic tokens, thus the colors change with the color scheme.
- */
-const hueForSeed = generateColorMapper([
-  '1',
-  '2',
-  '3',
-  '4',
-  '5',
-  '6',
-  '7',
-  '8',
-] as const);
-
-export function initialsFor(name: string | null | undefined) {
+function initialsFor(name: string | null | undefined) {
   return (
     (name || '')
       .trim()
@@ -55,8 +40,6 @@ function luminance(hex: string): number | undefined {
  * The surface of the initials. Without it, the name picks one of eight hues.
  */
 export type InitialsAvatarSurface =
-  /** One of eight hues, picked from the seed (for example an email) */
-  | { seed: string }
   /**
    * A "#rrggbb" color from the data (for example, the dominant color of the
    * cover of a plugin). The ink is white or dark: the one with more contrast
@@ -67,9 +50,16 @@ export type InitialsAvatarSurface =
   | 'muted';
 
 export type InitialsAvatarProps = {
-  /** The name that gives the initials, for example "Jane Doe" shows "JD" */
+  /**
+   * The name that gives the initials, for example "Jane Doe" shows "JD". It
+   * also gives the hue and the pattern under the initials.
+   */
   name: string | null | undefined;
-  /** Rendered size in pixels: smaller avatars need relatively larger text. */
+  /**
+   * The side in pixels. Give the size that the avatar has on the page: the
+   * pattern has cells of whole pixels. Smaller avatars get relatively larger
+   * text.
+   */
   size: number;
   /** @default a hue from the name */
   surface?: InitialsAvatarSurface;
@@ -83,9 +73,11 @@ export type InitialsAvatarProps = {
 };
 
 /**
- * The initials of a name on a colored rounded square. Use it when there is
- * no image. For a person, use Avatar. When the name has no letter and no
- * digit (an empty name, an emoji), the square has no text.
+ * The initials of the name of a thing (a project, an organization, a plugin)
+ * on a rounded square, over a faint pixel pattern. The name gives the hue
+ * and the pattern, thus the same thing looks the same everywhere. Use it
+ * when there is no image. For a person, use Avatar. When the name has no
+ * letter and no digit (an empty name, an emoji), the square has no text.
  */
 const InitialsAvatar = React.memo(function InitialsAvatar({
   name,
@@ -94,12 +86,7 @@ const InitialsAvatar = React.memo(function InitialsAvatar({
   labelled = false,
 }: InitialsAvatarProps) {
   const initials = initialsFor(name);
-  const seed =
-    typeof surface === 'object' && 'seed' in surface ? surface.seed : name;
-  const color =
-    typeof surface === 'object' && 'color' in surface
-      ? surface.color
-      : undefined;
+  const color = typeof surface === 'object' ? surface.color : undefined;
   const colorLuminance = color ? luminance(color) : undefined;
 
   const style = useMemo(
@@ -110,35 +97,31 @@ const InitialsAvatar = React.memo(function InitialsAvatar({
     [color, colorLuminance],
   );
 
+  const layers = useMemo(
+    () => [toPixelSquares(ditherCells(name || '', size), size)],
+    [name, size],
+  );
+
   // The contrast with white is 1.05 / (L + 0.05), with black (L + 0.05) /
   // 0.05. They are equal at L = 0.179.
   const variant =
     colorLuminance !== undefined
       ? colorLuminance > 0.179
-        ? 'Avatar__initials--dark-ink'
-        : 'Avatar__initials--light-ink'
+        ? 'Avatar__square--dark-ink'
+        : 'Avatar__square--light-ink'
       : surface === 'muted'
-        ? 'Avatar__initials--muted'
-        : `Avatar__initials--hue-${hueForSeed(seed || '')}`;
+        ? 'Avatar__square--muted'
+        : `Avatar__square--hue-${hueForSeed(name || '')}`;
 
   return (
-    // No viewBox: the user units are pixels, so the CSS can give the corners
-    // the same radius token as the controls (see styles/blocks/_Avatar.css).
-    // The width and the height are attributes, thus a box of the CSS (the
-    // Avatar, the image of an EntityRow) can give another size.
-    <svg
-      width={size}
-      height={size}
-      className={classNames('Avatar__initials', variant)}
+    <AvatarSquare
+      size={size}
+      variant={variant}
       style={style}
-      role={labelled ? 'img' : undefined}
-      aria-label={labelled ? name || undefined : undefined}
-      aria-hidden={labelled ? undefined : true}
+      layers={layers}
+      name={name}
+      labelled={labelled}
     >
-      {/* The SVG draws the rounded square itself. A CSS border-radius does
-          not clip an inline SVG cleanly, thus the corners of a square show at
-          the edge. The CSS sets the corner radius (rx) and the colors. */}
-      <rect width="100%" height="100%" />
       {initials && (
         <text
           x="50%"
@@ -150,7 +133,7 @@ const InitialsAvatar = React.memo(function InitialsAvatar({
           {initials}
         </text>
       )}
-    </svg>
+    </AvatarSquare>
   );
 });
 

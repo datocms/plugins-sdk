@@ -25,11 +25,8 @@ body {
      grid and flex layouts would change. */
   overflow-wrap: break-word;
 }
-/* Selected text has the colors of a selected row, thus it follows the brand
-   hue and the color scheme */
 ::selection {
-  color: var(--color--selected--ink);
-  background-color: var(--color--selected--surface);
+  background-color: var(--color--text-selection--surface);
 }
 a {
   color: var(--color--ink);

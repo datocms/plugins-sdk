@@ -12,9 +12,10 @@
   /* A rounded square with the radius of the controls, not a circle, so an
      avatar has the same shape as a button or an icon button next to it. */
   --Avatar-radius: var(--radius-s);
-  /* The ring of the regular and the large avatars (see below). The image and
-     the initials touch the ring, so their radius is the outer radius minus
-     the ring width. */
+  /* The ring keeps the avatars of a stack apart. Avatar.tsx sets its width
+     for each size: the face inside the ring needs its size in pixels. The
+     image and the face touch the ring, so their radius is the outer radius
+     minus the ring width. */
   --Avatar-ring: 0px;
   --Avatar-inner-radius: calc(var(--Avatar-radius) - var(--Avatar-ring));
 
@@ -26,10 +27,13 @@
   text-align: center;
   text-decoration: none;
   background-color: var(--color--surface-raised);
+
+  /* token-audit-disable-next-line mismatch -- ring matches the page surface to separate stacked avatars */
+  border: var(--Avatar-ring) solid var(--color--surface);
   border-radius: var(--Avatar-radius);
 
   img,
-  .Avatar__initials {
+  .Avatar__square {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -38,18 +42,26 @@
     border-radius: var(--Avatar-inner-radius);
   }
 }
-.Avatar__initials {
+.Avatar__square {
   display: block;
   flex: none;
   padding: 0;
 
-  /* The SVG draws its own rounded square: a CSS border-radius does not clip
-     an inline SVG cleanly. The SVG has no viewBox, so the user units are
-     pixels and the corner radius can follow the token. Alone, there is no
-     ring, thus the radius is the radius of the controls. */
+  /* A clip, not a border-radius: a border-radius does not clip an inline SVG
+     cleanly, thus the corners of a square show at the edge. The clip has no
+     id, thus two avatars on a page never share it. Alone, there is no ring,
+     thus the radius is the radius of the controls. */
+  clip-path: inset(0 round var(--Avatar-inner-radius, var(--radius-s)));
+
   rect {
-    rx: var(--Avatar-inner-radius, var(--radius-s));
     fill: var(--Avatar-surface);
+  }
+
+  /* The cells have whole pixels: without crispEdges, the edges of two cells
+     that touch get a soft line. */
+  path {
+    fill: var(--Avatar-ink);
+    shape-rendering: crispEdges;
   }
 
   text {
@@ -60,10 +72,10 @@
 /* A surface color from data (`surface={{ color }}`): the ink is white or
    dark, the one with more contrast. The color comes from the data, thus the
    two inks do not change with the color scheme. */
-.Avatar__initials--light-ink {
+.Avatar__square--light-ink {
   --Avatar-ink: #fff;
 }
-.Avatar__initials--dark-ink {
+.Avatar__square--dark-ink {
   --Avatar-ink: rgb(0 0 0 / 75%);
 }
 .Avatar__person {
@@ -74,7 +86,7 @@
   margin: auto;
   color: var(--color--ink-subtle);
 }
-.Avatar__initials--muted,
+.Avatar__square--muted,
 .Avatar__icon--muted {
   --Avatar-surface: var(--color--surface-muted);
   --Avatar-ink: var(--color--ink-subtle);
@@ -114,11 +126,11 @@
   --Avatar-surface: var(--color--primary-soft--surface);
   --Avatar-ink: var(--color--primary-soft--ink);
 }
-/* The hues of the initials. They are local to the avatar, not semantic
-   tokens. The values are the same as the field group chips. Light mode has
-   a pale surface and a saturated ink. Dark mode has a deep surface and a
-   light ink. */
-.Avatar__initials--hue-1 {
+/* The hues of the initials and of the faces. They are local to the avatar,
+   not semantic tokens. The values are the same as the field group chips.
+   Light mode has a pale surface and a saturated ink. Dark mode has a deep
+   surface and a light ink. */
+.Avatar__square--hue-1 {
   --Avatar-surface: #f8f1cf;
   --Avatar-ink: #796501;
 
@@ -127,7 +139,7 @@
     --Avatar-ink: #d4b625;
   }
 }
-.Avatar__initials--hue-2 {
+.Avatar__square--hue-2 {
   --Avatar-surface: #dcf9e0;
   --Avatar-ink: #01781a;
 
@@ -136,7 +148,7 @@
     --Avatar-ink: #68d077;
   }
 }
-.Avatar__initials--hue-3 {
+.Avatar__square--hue-3 {
   --Avatar-surface: #e0f5f3;
   --Avatar-ink: #02736c;
 
@@ -145,7 +157,7 @@
     --Avatar-ink: #60cac3;
   }
 }
-.Avatar__initials--hue-4 {
+.Avatar__square--hue-4 {
   --Avatar-surface: #e5f2ff;
   --Avatar-ink: #2d68ab;
 
@@ -154,7 +166,7 @@
     --Avatar-ink: #85bafb;
   }
 }
-.Avatar__initials--hue-5 {
+.Avatar__square--hue-5 {
   --Avatar-surface: #eeeefe;
   --Avatar-ink: #585db6;
 
@@ -163,7 +175,7 @@
     --Avatar-ink: #aeaffe;
   }
 }
-.Avatar__initials--hue-6 {
+.Avatar__square--hue-6 {
   --Avatar-surface: #fceee0;
   --Avatar-ink: #a15002;
 
@@ -172,7 +184,7 @@
     --Avatar-ink: #e7ab5c;
   }
 }
-.Avatar__initials--hue-7 {
+.Avatar__square--hue-7 {
   --Avatar-surface: #ffebe9;
   --Avatar-ink: #c42719;
 
@@ -181,7 +193,7 @@
     --Avatar-ink: #eda29c;
   }
 }
-.Avatar__initials--hue-8 {
+.Avatar__square--hue-8 {
   --Avatar-surface: #fde8ff;
   --Avatar-ink: #95459d;
 
@@ -195,17 +207,9 @@
 }
 .Avatar--regular {
   --Avatar-size: 30px;
-  --Avatar-ring: 2px;
-
-  /* token-audit-disable-next-line mismatch -- ring matches the page surface to separate stacked avatars */
-  border: var(--Avatar-ring) solid var(--color--surface);
 }
 .Avatar--large {
   --Avatar-size: 40px;
-  --Avatar-ring: 3px;
-
-  /* token-audit-disable-next-line mismatch -- ring matches the page surface to separate stacked avatars */
-  border: var(--Avatar-ring) solid var(--color--surface);
 }
 .Avatar--xlarge {
   --Avatar-size: 48px;

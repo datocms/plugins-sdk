@@ -5,7 +5,10 @@ import Divider from './Divider';
 import DotsDropdown from './DotsDropdown';
 import Fill from './Fill';
 import FilterInput from './FilterInput';
-import FilterToggle, { useFilterToolbar } from './FilterToggle';
+import FilterToggle, {
+  useFilterAction,
+  useFilterToolbar,
+} from './FilterToggle';
 import GoBack from './GoBack';
 import Group from './Group';
 import Help, { HelpBody } from './Help';
@@ -51,4 +54,4 @@ const Toolbar = Object.assign(Root, {
 export default Toolbar;
 
 export type { ActionItem } from './PrimaryButton';
-export { useFilterToolbar };
+export { useFilterAction, useFilterToolbar };

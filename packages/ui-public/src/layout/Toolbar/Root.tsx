@@ -22,7 +22,8 @@ export type ToolbarProps = {
   fields?: boolean;
   /**
    * Closes the toolbar of a filter ("onClose" of useFilterToolbar). Escape
-   * in a text field of the toolbar calls it.
+   * in a text field of the toolbar calls it. Without it, Escape in a text
+   * field of a toolbar with `fields` only takes the focus out of the field.
    */
   onClose?: () => void;
   /** Only for the placement of the toolbar (for example "Modal__header") */
@@ -51,12 +52,18 @@ function Root({
     if (!event.currentTarget.contains(target)) return;
     event.preventDefault();
     event.stopPropagation();
-    onClose?.();
+    if (onClose) {
+      onClose();
+    } else {
+      // A filter that always shows cannot close: the keys of the page work
+      // again when the field has no focus
+      target.blur();
+    }
   };
 
   return (
     <div
-      onKeyDown={onClose ? handleKeyDown : undefined}
+      onKeyDown={onClose || fields ? handleKeyDown : undefined}
       className={cn(
         'Toolbar',
         style && `Toolbar--${style}`,

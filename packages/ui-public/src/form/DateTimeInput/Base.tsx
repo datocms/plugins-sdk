@@ -8,7 +8,7 @@ import { useDateSettings } from '../../content/DateSettings';
 import { useTranslation } from '../../i18n';
 import { type TextMessage } from '../../Message';
 import Popover, { type PopoverProps } from '../../overlays/Popover';
-import { timezoneOptions } from '../../utils/timezones';
+import { timezoneOption, timezoneOptions } from '../../utils/timezones';
 import AutosizeInput from '../AutosizeInput';
 import FieldWrapper, {
   type FieldInputProps,
@@ -591,6 +591,7 @@ export default function DateTimeInputBase({
             <SelectInput
               aria-label={t('dateTimeInput.timezone')}
               options={timezoneOptions}
+              acceptValueNotIncludedInOptions={timezoneOption}
               value={selectedTimezone}
               onChange={handleTimezoneChange}
               onBlur={handleTimezoneChange}

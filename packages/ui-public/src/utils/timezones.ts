@@ -1,4 +1,5 @@
 import { tzOffset } from '@date-fns/tz';
+import { sortBy } from 'lodash-es';
 
 const timezones: Record<string, string> = {
   Niue: 'Pacific/Niue',
@@ -271,19 +272,17 @@ function formatOffset(offsetMinutes: number): string {
   return `-${hours}:${mins}`;
 }
 
-const timezonesWithOffsets = Object.entries(timezones)
-  .map(([label, value]) => {
-    const offsetMs = tzOffset(value, new Date());
-    return [`(UTC${formatOffset(offsetMs)}) ${label}`, value] as const;
-  })
-  .reduce<Record<string, string>>((obj, [k, v]) => ({ ...obj, [k]: v }), {});
-
-const inverseTimezones = Object.entries(timezonesWithOffsets).reduce<
-  Record<string, string>
->((acc, entry) => ({ ...acc, [entry[1]]: entry[0] }), {});
-
-export function formatTimezone(value: string): string | undefined {
-  return inverseTimezones[value];
+// Browsers name some zones differently ("Asia/Calcutta" in Chrome,
+// "Asia/Kolkata" in Safari and Firefox), and the API accepts every alias:
+// two names are the same zone if the browser resolves them to the same name
+function canonicalTimezone(timezone: string): string | undefined {
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+    }).resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
 }
 
 export type TimezoneOption = {
@@ -291,11 +290,41 @@ export type TimezoneOption = {
   label: string;
 };
 
-export const timezoneOptions = Object.keys(
-  timezonesWithOffsets,
-).map<TimezoneOption>((value) => ({
-  value: timezonesWithOffsets[value],
-  label: value,
+const now = new Date();
+
+const namedTimezones = Object.entries(timezones).map(([name, value]) => ({
+  name,
+  value,
 }));
 
-export default timezonesWithOffsets;
+const canonicalNamedTimezones = new Set(
+  namedTimezones.map(({ value }) => canonicalTimezone(value)),
+);
+
+// The zones of the browser that the list above does not name, for example
+// "America/Detroit", which the API accepts
+const unnamedTimezones = Intl.supportedValuesOf('timeZone')
+  .filter((value) => !canonicalNamedTimezones.has(canonicalTimezone(value)))
+  .map((value) => ({ name: value, value }));
+
+export const timezoneOptions = sortBy(
+  [...namedTimezones, ...unnamedTimezones].map(({ name, value }) => {
+    const offset = tzOffset(value, now);
+    return { value, label: `(UTC${formatOffset(offset)}) ${name}`, offset };
+  }),
+  ['offset', 'label'],
+).map<TimezoneOption>(({ value, label }) => ({ value, label }));
+
+const timezoneOptionsByCanonicalTimezone = new Map(
+  timezoneOptions.map((option) => [canonicalTimezone(option.value), option]),
+);
+
+// The option for a zone that is not in timezoneOptions under its own name: the
+// label of the same zone in the list, or the name itself
+export function timezoneOption(value: string): TimezoneOption {
+  const option = timezoneOptionsByCanonicalTimezone.get(
+    canonicalTimezone(value),
+  );
+
+  return { value, label: option?.label ?? value };
+}

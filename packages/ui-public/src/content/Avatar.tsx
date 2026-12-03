@@ -1,9 +1,16 @@
 import classNames from 'classnames';
 import md5 from 'min-md5';
-import React, { forwardRef, useCallback, useState } from 'react';
+import React, { forwardRef, useCallback, useMemo, useState } from 'react';
 import { Users } from '../../icons';
 import Image from '../semantic/Image';
-import InitialsAvatar, { initialsFor } from './InitialsAvatar';
+import AvatarSquare, { hueForSeed } from './AvatarSquare';
+import {
+  FACE_MAX_CELL,
+  faceCells,
+  faceOf,
+  mosaicCells,
+  toPixelSquares,
+} from './avatarPixels';
 
 /**
  * "small" is 20px, "regular" is 30px, "large" is 40px, "xlarge" is 48px.
@@ -21,13 +28,23 @@ export const AVATAR_SIZE_IN_PIXELS: Record<AvatarSize, number> = {
   xlarge: 48,
 };
 
+// The ring is a border of the box, thus the image and the face are smaller
+// than the box. The face has cells of whole pixels: it needs its real size.
+// The CSS reads the ring from `--Avatar-ring`.
+const RING_IN_PIXELS: Record<AvatarSize, number> = {
+  small: 0,
+  regular: 2,
+  large: 3,
+  xlarge: 0,
+};
+
 /** The image of the avatar: a URL, or the Gravatar image of the email */
 type AvatarImage =
   /** An image URL */
   | {
       /**
        * The URL of the image. When it is missing or when it does not load,
-       * the avatar shows the initials of the name.
+       * the avatar shows a face.
        */
       imageUrl?: string | null;
       gravatar?: never;
@@ -37,7 +54,7 @@ type AvatarImage =
       /**
        * Shows the Gravatar image of the email, with two image pixels for
        * each CSS pixel. When the email has no Gravatar image or when there is
-       * no email, the avatar shows the initials of the name.
+       * no email, the avatar shows a face.
        */
       gravatar: true;
       imageUrl?: never;
@@ -45,9 +62,15 @@ type AvatarImage =
 
 /** The person of the avatar: the name, the email and the image */
 export type AvatarIdentity = AvatarImage & {
-  /** The name of the person, for example "Jane Doe". It gives the initials. */
+  /**
+   * The name of the person, for example "Jane Doe". The screen readers read
+   * it when the avatar is `labelled`.
+   */
   name: string | null | undefined;
-  /** Picks the color of the initials. Falls back to the name when missing. */
+  /**
+   * Picks the face and its color, thus they do not change when the name
+   * changes. Falls back to the name when missing.
+   */
   email?: string | null;
 };
 
@@ -69,16 +92,46 @@ export type AvatarProps = AvatarIdentity & {
 };
 
 // "d=404" makes Gravatar reply with an error when the email has no image,
-// thus the img calls onError and the avatar shows the initials.
+// thus the img calls onError and the avatar shows the face.
 function gravatarUrl(email: string, pixels: number) {
   return `https://secure.gravatar.com/avatar/${md5(
     email.trim().toLowerCase(),
   )}?${new URLSearchParams({ s: String(pixels), d: '404' })}`;
 }
 
+type FaceProps = {
+  seed: string;
+  size: number;
+  name: string | null | undefined;
+  labelled: boolean;
+};
+
+// A pixel face over a faint mosaic, in the hue of the seed
+function Face({ seed, size, name, labelled }: FaceProps) {
+  const layers = useMemo(
+    () => [
+      toPixelSquares(mosaicCells(seed, size), size, FACE_MAX_CELL),
+      toPixelSquares(faceCells(faceOf(seed)), size, FACE_MAX_CELL),
+    ],
+    [seed, size],
+  );
+
+  return (
+    <AvatarSquare
+      size={size}
+      variant={`Avatar__square--hue-${hueForSeed(seed)}`}
+      layers={layers}
+      name={name}
+      labelled={labelled}
+    />
+  );
+}
+
 /**
- * The avatar of a person. It does not know where the person comes from. You
- * read the name, the email and the image URL and give them.
+ * The avatar of a person. Without an image, it shows a face of pixels: the
+ * email (or the name) picks it, thus a person has the same face everywhere.
+ * It does not know where the person comes from. You read the name, the email
+ * and the image URL and give them.
  */
 const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
   (
@@ -108,11 +161,16 @@ const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
       [],
     );
 
+    const ring = RING_IN_PIXELS[size];
+    const innerSize = AVATAR_SIZE_IN_PIXELS[size] - 2 * ring;
+    const seed = email || (name?.trim() ? name : undefined);
+
     return (
       <div
         className={classNames(`Avatar Avatar--${size}`, {
           'is-active': active,
         })}
+        style={{ '--Avatar-ring': `${ring}px` } as React.CSSProperties}
         ref={ref}
       >
         {url && failedUrl !== url ? (
@@ -121,21 +179,16 @@ const Avatar = forwardRef<HTMLDivElement, AvatarProps>(
             alt={labelled ? name || '' : ''}
             onError={handleError}
           />
-        ) : initialsFor(name) ? (
-          <InitialsAvatar
-            name={name}
-            surface={email ? { seed: email } : undefined}
-            size={AVATAR_SIZE_IN_PIXELS[size]}
-            labelled={labelled}
-          />
+        ) : seed ? (
+          <Face seed={seed} size={innerSize} name={name} labelled={labelled} />
         ) : (
-          // A name without a letter or a digit gives no initials: the avatar
-          // shows a person on the muted surface
+          // Without an email and a name, nothing tells one person from
+          // another: the avatar shows a person on the muted surface
           <>
-            <InitialsAvatar
+            <AvatarSquare
+              size={innerSize}
+              variant="Avatar__square--muted"
               name={name}
-              surface="muted"
-              size={AVATAR_SIZE_IN_PIXELS[size]}
               labelled={labelled}
             />
             <Users.UserIcon className="Avatar__person" aria-hidden />

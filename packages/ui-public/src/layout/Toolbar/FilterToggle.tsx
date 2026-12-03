@@ -34,11 +34,18 @@ const FILTER_FIELD = 'input, textarea, select';
 
 /**
  * Registers `F`, the key that opens the filter of the list and moves the
- * focus to it, while the pointer or the focus is in the Pane of the list.
- * When the list is at the side of a split, the key is on in all the split.
- * Out of a Pane, the key is on for the page. `undefined` registers nothing.
+ * focus to its first field, while the pointer or the focus is in the Pane
+ * of the list. When the list is at the side of a split, the key is on in
+ * all the split. Out of a Pane, the key is on for the page. `undefined`
+ * registers nothing.
+ *
+ * `Toolbar.FilterToggle` calls it with its `onOpen`. Call it only for a
+ * list that shows its filter without the toggle, and give `undefined`
+ * while the toggle shows: the toggle registers the key itself. Call it in
+ * a component inside the Pane (in its header), not in the component that
+ * renders the Pane: out of a Pane, the key does not find the filter.
  */
-function useFilterListAction(open: (() => void) | undefined) {
+export function useFilterAction(open: (() => void) | undefined) {
   const pane = usePaneRegion();
   const collection = useCollectionRegion();
 
@@ -51,9 +58,12 @@ function useFilterListAction(open: (() => void) | undefined) {
       // thus the key moves the focus to its first field.
       requestAnimationFrame(() => {
         const header = pane?.current?.querySelector('.Pane__header');
+        // The title bar can also hold a field: the toolbar of a filter form
+        // comes first, when there is one
+        const filter = header?.querySelector('.Toolbar--fields') ?? header;
         const active = document.activeElement;
-        if (active?.matches(FILTER_FIELD) && header?.contains(active)) return;
-        header?.querySelector<HTMLElement>(FILTER_FIELD)?.focus();
+        if (active?.matches(FILTER_FIELD) && filter?.contains(active)) return;
+        filter?.querySelector<HTMLElement>(FILTER_FIELD)?.focus();
       });
     };
 
@@ -84,7 +94,7 @@ function useFilterListAction(open: (() => void) | undefined) {
 function FilterToggle({ pressed, onClick, onOpen }: FilterToggleProps) {
   const { t } = useTranslation();
   const paneAriaLabel = usePaneAriaLabel();
-  useFilterListAction(onOpen);
+  useFilterAction(onOpen);
 
   return (
     <Button
