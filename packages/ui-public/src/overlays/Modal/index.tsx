@@ -1,4 +1,4 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useRef, useState } from 'react';
 import { ActionLayer } from '../../actions/Actions/registry';
 import Button from '../../actions/Button';
 import { useTranslation } from '../../i18n';
@@ -15,6 +15,40 @@ import ModalLayer, { type ModalBackdrop } from './Layer';
 import ModalPanel, { type ModalWidth } from './Panel';
 
 export type { ModalBackdrop, ModalWidth };
+
+/**
+ * The click handlers of the layer: a click out of the panel closes the
+ * dialog. The press must also start out of the panel. When the user selects
+ * text in a field and releases the button out of the panel, the click goes
+ * to the layer, and the dialog must stay open.
+ *
+ * We do not use `useClickOutside`, because it reads the DOM tree. A menu or
+ * a dialog that opens from the panel is in another Portal: a click in it
+ * would close this dialog.
+ */
+function useCloseOnBackdropClick(
+  close: ((event: React.MouseEvent) => unknown) | null,
+) {
+  const pressStartedOutsideRef = useRef(false);
+
+  if (!close) {
+    return {};
+  }
+
+  return {
+    onMouseDown: (event: React.MouseEvent<HTMLDivElement>) => {
+      pressStartedOutsideRef.current = event.target === event.currentTarget;
+    },
+    onClick: (event: React.MouseEvent<HTMLDivElement>) => {
+      const startedOutside = pressStartedOutsideRef.current;
+      pressStartedOutsideRef.current = false;
+
+      if (startedOutside && event.target === event.currentTarget) {
+        close(event);
+      }
+    },
+  };
+}
 
 // React 17 has no `useId`, thus we make the ids of the titles with a counter.
 let nextTitleId = 0;
@@ -38,8 +72,8 @@ export type ModalName =
 export type ModalProps = ModalName & {
   /**
    * Closes the dialog. It runs when the user clicks the close button, clicks
-   * the cancel button of the footer, or presses Escape. A dialog with no
-   * `onClose` has no close button and does not close.
+   * the cancel button of the footer, clicks out of the panel, or presses
+   * Escape. A dialog with no `onClose` has no close button and does not close.
    */
   onClose?: (() => void) | null;
   /** The content of the dialog. */
@@ -52,8 +86,8 @@ export type ModalProps = ModalName & {
   freeContent?: boolean;
   /**
    * `false`: the dialog has no cross. Escape and a click out of the panel
-   * close it. For a dialog whose field keeps the focus, for example the
-   * command palette.
+   * still close it. For a dialog whose field keeps the focus, for example
+   * the command palette.
    * @default true
    */
   closeButton?: boolean;
@@ -96,6 +130,7 @@ const Modal = React.memo(function Modal({
     useModalClose({
       onClose,
     });
+  const clickOutside = useCloseOnBackdropClick(onClose ? handleClose : null);
 
   return (
     <ActionLayer
@@ -110,17 +145,7 @@ const Modal = React.memo(function Modal({
                 kind="dialog"
                 backdrop={backdrop}
                 style={{ zIndex }}
-                // Without a cross, a click out of the panel closes the dialog.
-                // The panel stops the event: a click in it does not close.
-                onClick={
-                  onClose && !showCloseButton
-                    ? (event) => {
-                        if (event.target === event.currentTarget) {
-                          handleClose(event);
-                        }
-                      }
-                    : undefined
-                }
+                {...clickOutside}
               >
                 <ModalPanel
                   ref={dialogRef}

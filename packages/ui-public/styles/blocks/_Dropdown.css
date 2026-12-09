@@ -72,8 +72,18 @@
      up into the padding of the panel, so no option shows above them. */
   --Dropdown-sticky-top: calc(-1 * var(--Dropdown-padding));
 
+  /* --maxHeight is the room for the outer box of the menu. The menu is
+     content-box, so its padding and its border (1px) come out of the room.
+     MenuContent.tsx also reads this property. */
+  --Dropdown-content-max-height: calc(
+    var(--maxHeight) -
+    2 *
+    var(--Dropdown-padding) -
+    2px
+  );
+
   min-width: 200px;
-  max-height: var(--maxHeight);
+  max-height: var(--Dropdown-content-max-height);
   padding: var(--Dropdown-padding);
   overflow-y: auto;
   text-align: initial;
@@ -328,11 +338,10 @@
   &.is-clickable-wrapper {
     cursor: pointer;
   }
-  /* There is only one highlighted option. Option.tsx moves "is-selected" to
-     the option below the pointer, and the arrow keys of the search field move
-     it too. */
+  /* "is-highlighted" is the highlighted option of the menu. The pointer and
+     the arrow keys move the same highlight, so only one option has it. */
   &.is-hover,
-  &.is-selected,
+  &.is-highlighted,
   &:focus-visible,
   &:has(> .Dropdown__menu__option__content:focus-visible) {
     background-color: var(--color--surface-raised-hover);
@@ -357,7 +366,7 @@
     }
   }
   &.is-dangerous.is-hover,
-  &.is-dangerous.is-selected,
+  &.is-dangerous.is-highlighted,
   &.is-dangerous:has(> .Dropdown__menu__option__content:focus-visible) {
     color: var(--color--danger-soft--ink);
     background-color: var(--color--danger-soft--surface);
@@ -383,7 +392,7 @@
       opacity: 1;
     }
     &.is-hover,
-    &.is-selected {
+    &.is-highlighted {
       background-color: transparent;
     }
   }
@@ -528,7 +537,7 @@ button.Dropdown__menu__option__icon {
   transition: opacity 0.1s ease-in-out;
 
   .Dropdown__menu__option:hover &,
-  .Dropdown__menu__option.is-selected &,
+  .Dropdown__menu__option.is-highlighted &,
   &:focus-visible {
     opacity: 1;
   }

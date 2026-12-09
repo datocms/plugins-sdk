@@ -9,6 +9,7 @@ type ModalLayerProps = {
   /** @default "blur" */
   backdrop?: ModalBackdrop;
   style?: React.CSSProperties;
+  onMouseDown?: (event: React.MouseEvent<HTMLDivElement>) => void;
   onClick?: (event: React.MouseEvent<HTMLDivElement>) => void;
   /** The panel of the dialog */
   children: React.ReactNode;
@@ -22,11 +23,17 @@ export default function ModalLayer({
   kind,
   backdrop = 'blur',
   style,
+  onMouseDown,
   onClick,
   children,
 }: ModalLayerProps) {
   return (
-    <div className={`Modal Modal--${kind}`} style={style} onClick={onClick}>
+    <div
+      className={`Modal Modal--${kind}`}
+      style={style}
+      onMouseDown={onMouseDown}
+      onClick={onClick}
+    >
       <div
         className={classNames('Modal__backdrop', {
           'Modal__backdrop--dim': backdrop === 'dim',

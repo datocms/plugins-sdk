@@ -1,15 +1,21 @@
 import classNames from 'classnames';
 import React from 'react';
 import { Generic, UI } from '../../../icons/index';
+import {
+  type HighlightSource,
+  SEARCH_RANK_ATTRIBUTE,
+} from '../../hooks/useActiveDescendant';
 import { useTranslation } from '../../i18n';
 import { type Message } from '../../Message';
 import Link from '../../navigation/Link';
+import HoverCard from '../../overlays/HoverCard';
 import RawButton from '../../semantic/RawButton';
 
 // The presentational parts of a menu. Menu, MenuContent, Group and Option
 // render them. A panel that is not a Dropdown (the slash panel of the
-// structured text editor) renders them too, so it has the same look. These
-// parts have no behavior: the caller gives the state and the events.
+// structured text editor) renders them too, so it has the same look and the
+// same preview card. These parts have no state: the caller gives the state
+// and the events.
 
 type DivProps = React.HTMLAttributes<HTMLDivElement>;
 
@@ -116,34 +122,58 @@ export type MenuItemLink =
   | { to: string; newTab?: boolean; href?: never }
   | { href: string; newTab?: boolean; to?: never };
 
-type MenuItemProps = Omit<DivProps, 'children'> & {
-  // The item has the highlight of the pointer or of the arrow keys
-  selected?: boolean;
-  // A check shows on the active item. Do not give it for an item that cannot
-  // be active: the item then has no check.
-  active?: boolean;
-  // The full row is the target of the click (a pointer cursor)
-  clickable?: boolean;
-  icon?: React.ReactNode;
-  children: React.ReactNode;
-  // Elements before the label (a drag grip, a checkbox)
-  before?: React.ReactNode;
-  // Elements after the label (a chevron, icons, actions)
-  after?: React.ReactNode;
-  // The label is a link and not a button
-  link?: MenuItemLink;
-  contentRef?: React.Ref<HTMLElement>;
-  contentProps?: Pick<
-    React.HTMLAttributes<HTMLElement>,
-    'onClick' | 'onMouseDown' | 'onTouchStart' | 'tabIndex' | 'aria-expanded'
-  >;
-};
+// The label of the item, a button or a link, or a text
+type MenuItemLabel =
+  // A button, or a link with `link`. The label can take the focus.
+  | {
+      staticLabel?: false;
+      // The label is a link and not a button
+      link?: MenuItemLink;
+      contentProps?: Pick<
+        React.HTMLAttributes<HTMLElement>,
+        | 'onClick'
+        | 'onMouseDown'
+        | 'onTouchStart'
+        | 'tabIndex'
+        | 'aria-expanded'
+      >;
+    }
+  // A text, for an option of a listbox: an option cannot hold a control. The
+  // row takes the click, and the focus stays in another element.
+  | { staticLabel: true; link?: never; contentProps?: never };
+
+type MenuItemProps = Omit<DivProps, 'children'> &
+  MenuItemLabel & {
+    // The input that highlighted the item: the arrow keys and the search
+    // ("keyboard"), or the pointer. Leave it out for an item without the
+    // highlight.
+    highlighted?: HighlightSource;
+    // A check shows on the active item. Do not give it for an item that cannot
+    // be active: the item then has no check.
+    active?: boolean;
+    // The full row is the target of the click (a pointer cursor)
+    clickable?: boolean;
+    icon?: React.ReactNode;
+    children: React.ReactNode;
+    // Elements before the label (a drag grip, a checkbox)
+    before?: React.ReactNode;
+    // Elements after the label (a chevron, icons, actions)
+    after?: React.ReactNode;
+    contentRef?: React.Ref<HTMLElement>;
+    // The rank of the item for the search term of the list (searchRank).
+    // The list highlights the item with the best rank.
+    searchRank?: number;
+    // The preview card of the item (see "preview" of Dropdown.Option). It
+    // opens on hover, and after the same delay when the keyboard highlights
+    // the item, because the item does not get the focus.
+    preview?: React.ReactNode;
+  };
 
 // One row of a menu: the check of the active item, the icon and the label
 export const MenuItem = React.memo(
   React.forwardRef<HTMLDivElement, MenuItemProps>(function MenuItem(
     {
-      selected,
+      highlighted,
       active,
       clickable,
       icon,
@@ -153,6 +183,9 @@ export const MenuItem = React.memo(
       contentRef,
       contentProps,
       link,
+      staticLabel,
+      searchRank,
+      preview,
       className,
       ...rest
     },
@@ -165,9 +198,10 @@ export const MenuItem = React.memo(
       </>
     );
 
-    return (
+    const item = (
       <div
         {...rest}
+        {...{ [SEARCH_RANK_ATTRIBUTE]: searchRank }}
         ref={ref}
         className={classNames(
           'Dropdown__menu__option',
@@ -175,7 +209,7 @@ export const MenuItem = React.memo(
           active && 'is-active',
           active !== undefined && 'is-selectable',
           clickable && 'is-clickable-wrapper',
-          selected && 'is-selected',
+          highlighted !== undefined && 'is-highlighted',
           className,
         )}
       >
@@ -185,7 +219,14 @@ export const MenuItem = React.memo(
           </span>
         )}
         {before}
-        {link?.to !== undefined ? (
+        {staticLabel ? (
+          <span
+            className="Dropdown__menu__option__content"
+            ref={contentRef as React.Ref<HTMLSpanElement>}
+          >
+            {content}
+          </span>
+        ) : link?.to !== undefined ? (
           <Link
             {...contentProps}
             to={link.to}
@@ -217,6 +258,22 @@ export const MenuItem = React.memo(
         )}
         {after}
       </div>
+    );
+
+    if (!preview) {
+      return item;
+    }
+
+    // The card opens at the side of the menu, so it does not cover the
+    // other items
+    return (
+      <HoverCard
+        content={preview}
+        placement="right"
+        highlighted={highlighted === 'keyboard'}
+      >
+        {item}
+      </HoverCard>
     );
   }),
 );

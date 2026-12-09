@@ -1,6 +1,5 @@
 import mergeRefs from '@react-hook/merged-ref';
 import classNames from 'classnames';
-import { test } from 'fuzzyjs';
 import React, {
   ReactNode,
   useCallback,
@@ -13,12 +12,14 @@ import React, {
 import { Generic, Navigation } from '../../../icons/index';
 import { InvalidCurrentVersionIcon } from '../../content/ValidityTriangles';
 import { SortableItem } from '../../lists/dnd';
+import { SearchRank, searchRank } from '../../utils/searchRank';
 import { useAction, useRunAction } from '../Actions/registry';
 import { Shortcut } from '../Actions/Shortcut';
 import { type Disabled, DisabledReasonTooltip } from '../disabledReason';
 import DropdownContext from './DropdownContext';
-import MenuContext from './MenuContext';
+import MenuContext, { useOptionHighlightSource } from './MenuContext';
 import { MenuItem, type MenuItemLink } from './MenuParts';
+import { useIsMenuSheet } from './MenuSheet';
 
 /**
  * The handler of a pick. When it returns a promise and the menu stays open
@@ -189,6 +190,16 @@ export type OptionProps = OptionAction & {
    * actions, only the label is the target of the click.
    */
   actions?: React.ReactNode;
+  /**
+   * The preview card of the option, with more about it: for example an
+   * `EntitySummary` with a description. The card opens on the right of the
+   * menu (on the left when there is no space) after a short delay, while
+   * the pointer or the arrow keys highlight the option. It closes when the
+   * highlight moves. A screen reader reads the card as the description of
+   * the option. A disabled option, a sortable option and a menu on a small
+   * screen show no card.
+   */
+  preview?: ReactNode;
 };
 
 /**
@@ -244,6 +255,7 @@ const Option = React.forwardRef<HTMLDivElement, OptionProps>(
       icon,
       keywords,
       submenu,
+      preview,
     },
     ref,
   ) => {
@@ -256,8 +268,10 @@ const Option = React.forwardRef<HTMLDivElement, OptionProps>(
       : onPickProp;
     const disabled = disabledProp || registryAction?.disabled;
 
-    const { searchTerm, addOption, setClickHandlerForOption } =
+    const { searchTerm, registerOption, setHighlighted } =
       useContext(MenuContext);
+    const highlightSource = useOptionHighlightSource(id);
+    const isMenuSheet = useIsMenuSheet();
 
     const contentRef = useRef<HTMLElement>(null);
     const [innerText, setInnerText] = useState<string>('');
@@ -295,36 +309,21 @@ const Option = React.forwardRef<HTMLDivElement, OptionProps>(
     // Without an action, the option is the checkbox
     const isCheckboxItem = Boolean(checkbox) && !onPick && !link;
 
-    // Move the highlight to the option below the pointer. The arrow keys of
-    // the search field move the same highlight, so the menu shows only one
-    // highlighted option.
-    const handleMouseMove = useCallback(
-      (e: React.MouseEvent<HTMLDivElement>) => {
-        const element = e.currentTarget;
+    // The pointer moves the highlight that the arrow keys move, so the menu
+    // shows only one highlighted option
+    const handleMouseMove = useCallback(() => {
+      if (isDisabled || highlightSource !== null) {
+        return;
+      }
 
-        if (isDisabled || element.classList.contains('is-selected')) {
-          return;
-        }
+      setHighlighted({ id, source: 'pointer' });
+    }, [id, isDisabled, highlightSource, setHighlighted]);
 
-        for (const other of Array.from(
-          element
-            .closest('.Dropdown__menu')
-            ?.querySelectorAll('.Dropdown__menu__option.is-selected') ?? [],
-        )) {
-          other.classList.remove('is-selected');
-        }
-
-        element.classList.add('is-selected');
-      },
-      [isDisabled],
-    );
-
-    const handleMouseLeave = useCallback(
-      (e: React.MouseEvent<HTMLDivElement>) => {
-        e.currentTarget.classList.remove('is-selected');
-      },
-      [],
-    );
+    const handleMouseLeave = useCallback(() => {
+      if (highlightSource !== null) {
+        setHighlighted(null);
+      }
+    }, [highlightSource, setHighlighted]);
 
     const handlePick = useCallback(
       async (e: React.SyntheticEvent) => {
@@ -408,22 +407,21 @@ const Option = React.forwardRef<HTMLDivElement, OptionProps>(
       [],
     );
 
-    useEffect(() => {
-      return addOption(id);
-    }, [id]);
+    // The menu calls the last handler, so the option registers only once
+    const handlePickRef = useRef(handlePick);
+    handlePickRef.current = handlePick;
 
-    useEffect(() => {
-      return setClickHandlerForOption(id, handlePick);
-    }, [id, handlePick, setClickHandlerForOption]);
+    useEffect(
+      () => registerOption(id, (event) => handlePickRef.current(event)),
+      [id, registerOption],
+    );
 
-    if (
-      innerText &&
-      searchTerm &&
-      !test(searchTerm, innerText) &&
-      !keywords?.some((keyword) =>
-        keyword.toLowerCase().includes(searchTerm.toLowerCase()),
-      )
-    ) {
+    // Before the effect reads the text, the option shows and has no rank
+    const rank = innerText
+      ? searchRank(searchTerm, innerText, keywords)
+      : undefined;
+
+    if (rank === SearchRank.None) {
       return null;
     }
 
@@ -476,18 +474,34 @@ const Option = React.forwardRef<HTMLDivElement, OptionProps>(
         ? { onMouseDown: handlePick, onTouchStart: handlePick }
         : {};
 
+    // The sheet of a small screen has no room on its sides for the card. A
+    // disabled option shows its reason in the card position, and the
+    // pointer and the arrow keys do not highlight it.
+    const hasPreview = Boolean(
+      preview && !sortable && !isDisabled && !isMenuSheet,
+    );
+
+    const itemProps = {
+      active,
+      clickable,
+      icon,
+      role: isCheckboxItem ? 'menuitemcheckbox' : 'menuitem',
+      'aria-checked': isCheckboxItem ? checkbox?.checked : undefined,
+      'aria-disabled': isDisabled || undefined,
+      searchRank: searchTerm ? rank : undefined,
+      highlighted: highlightSource ?? undefined,
+      id,
+      contentRef,
+      contentProps,
+      link,
+    };
+
     const option = sortable ? (
       <SortableItem id={sortable.id} index={sortable.index}>
         {({ ref: sortableRef, isDragging, dropIndicator }) => (
           <MenuItem
             className={classNames(className, isDragging && 'is-dragging')}
-            active={active}
-            clickable={clickable}
-            icon={icon}
-            data-option-id={id}
-            role={isCheckboxItem ? 'menuitemcheckbox' : 'menuitem'}
-            aria-checked={isCheckboxItem ? checkbox?.checked : undefined}
-            id={id}
+            {...itemProps}
             ref={mergeRefs(sortableRef, ref)}
             before={
               <>
@@ -501,9 +515,6 @@ const Option = React.forwardRef<HTMLDivElement, OptionProps>(
                 {dropIndicator}
               </>
             }
-            contentRef={contentRef}
-            contentProps={contentProps}
-            link={link}
           >
             {children}
           </MenuItem>
@@ -512,26 +523,22 @@ const Option = React.forwardRef<HTMLDivElement, OptionProps>(
     ) : (
       <MenuItem
         className={className}
-        active={active}
-        clickable={clickable}
-        icon={icon}
-        data-option-id={id}
-        role={isCheckboxItem ? 'menuitemcheckbox' : 'menuitem'}
-        aria-checked={isCheckboxItem ? checkbox?.checked : undefined}
-        id={id}
+        {...itemProps}
         ref={ref}
+        preview={hasPreview ? preview : undefined}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
         {...rowProps}
         before={checkboxInput}
         after={after}
-        contentRef={contentRef}
-        contentProps={contentProps}
-        link={link}
       >
         {children}
       </MenuItem>
     );
+
+    if (hasPreview) {
+      return option;
+    }
 
     return (
       <DisabledReasonTooltip disabled={disabled}>

@@ -1,18 +1,20 @@
 import classNames from 'classnames';
 import { isHotkey } from 'is-hotkey-esm';
 import React, {
-  SyntheticEvent,
+  type SyntheticEvent,
   useCallback,
   useContext,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
+import { useActiveDescendant } from '../../hooks/useActiveDescendant';
 import { useTranslation } from '../../i18n';
 import { type Message, type TextMessage } from '../../Message';
 import DropdownContext from './DropdownContext';
-import MenuContext from './MenuContext';
+import MenuContext, { useHighlightStore } from './MenuContext';
 import { MenuPanel, MenuSearch } from './MenuParts';
 import { useTriggerLang } from './useTriggerLang';
 
@@ -40,12 +42,39 @@ type Props = {
   isPositioned: boolean;
 };
 
-// The menu keeps the focus: the option that is active has a class and is the
-// `aria-activedescendant` of the menu
-function highlightOption(menu: HTMLElement, option: Element) {
-  option.classList.add('is-selected');
-  menu.setAttribute('aria-activedescendant', option.id);
-  option.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+// An option of a submenu is in another menu, in a portal, so it is not in
+// this list
+const OPTION_SELECTOR = '.Dropdown__menu__option';
+
+/**
+ * The options of the menu and the functions that pick them. The menu needs
+ * the number of the options to show its search field.
+ */
+function useOptionRegistry() {
+  const [pickers] = useState(
+    () => new Map<string, (event: SyntheticEvent) => void>(),
+  );
+  const [optionCount, setOptionCount] = useState(0);
+
+  const registerOption = useCallback(
+    (id: string, pick: (event: SyntheticEvent) => void) => {
+      pickers.set(id, pick);
+      setOptionCount((count) => count + 1);
+
+      return () => {
+        pickers.delete(id);
+        setOptionCount((count) => count - 1);
+      };
+    },
+    [pickers],
+  );
+
+  const pickOption = useCallback(
+    (id: string, event: SyntheticEvent) => pickers.get(id)?.(event),
+    [pickers],
+  );
+
+  return { optionCount, registerOption, pickOption };
 }
 
 export default function MenuContent({
@@ -61,11 +90,26 @@ export default function MenuContent({
   const { t, tm, tc } = useTranslation();
   const { closeMenu, triggerId, menuId } = useContext(DropdownContext);
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [options, setOptions] = useState<
-    { id: string; handler?: (e: SyntheticEvent) => void }[]
-  >([]);
+  const { optionCount, registerOption, pickOption } = useOptionRegistry();
 
   const menuRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const {
+    highlighted,
+    setHighlighted,
+    highlightedId,
+    highlightFirst,
+    pickHighlighted,
+    handleKeyDown: handleListKeyDown,
+  } = useActiveDescendant({
+    listRef: contentRef,
+    optionSelector: OPTION_SELECTOR,
+    searchTerm,
+    onPick: pickOption,
+  });
+  const highlightStore = useHighlightStore(highlighted);
 
   // While the search field has a term, the menu keeps its size from before the
   // search. If the list becomes shorter, the menu does not move (for example,
@@ -92,40 +136,10 @@ export default function MenuContent({
     setSearchTerm(value);
   }, []);
 
-  const addOption = useCallback(
-    (id: string) => {
-      setOptions((old) => [...old, { id }]);
-      return () => setOptions((old) => old.filter((x) => x.id !== id));
-    },
-    [setOptions],
-  );
-
-  const setClickHandlerForOption = useCallback(
-    (
-      id: string,
-      handler: (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void,
-    ) => {
-      setOptions((old) =>
-        old.map((x) =>
-          x.id !== id
-            ? x
-            : {
-                ...x,
-                handler: (e: SyntheticEvent) =>
-                  handler(e as React.MouseEvent<HTMLButtonElement, MouseEvent>),
-              },
-        ),
-      );
-    },
-    [setOptions],
-  );
-
-  const contentRef = useRef<HTMLDivElement>(null);
-  const searchInputRef = useRef<HTMLInputElement>(null);
   const lang = useTriggerLang();
 
   const showSearch =
-    (contextualSearch === 'auto' && options.length > 5) ||
+    (contextualSearch === 'auto' && optionCount > 5) ||
     contextualSearch === true ||
     typeof contextualSearch === 'object';
   const searchPlaceholder =
@@ -147,17 +161,10 @@ export default function MenuContent({
   // A menu that a key opened has its first option highlighted, thus Enter
   // picks it at once
   useEffect(() => {
-    if (!isPositioned) return;
-
-    const focusTarget = showSearch ? searchInputRef.current : menuRef.current;
-    const first = menuRef.current?.querySelector(
-      '.Dropdown__menu__option:not(.is-disabled)',
-    );
-
-    if (isRoot && openedByKeyRef.current && first && focusTarget) {
-      highlightOption(focusTarget, first);
+    if (isPositioned && isRoot && openedByKeyRef.current) {
+      highlightFirst();
     }
-  }, [isRoot, showSearch, isPositioned]);
+  }, [isRoot, isPositioned, highlightFirst]);
 
   // Do not use "autoFocus": React calls it before Portal attaches the menu to
   // the document, and focus has no effect on a detached element. Without a
@@ -190,70 +197,35 @@ export default function MenuContent({
         }
 
         closeMenu();
-      }
-
-      if (
-        isHotkey('arrowdown', event.nativeEvent) ||
-        isHotkey('arrowup', event.nativeEvent)
-      ) {
-        event.preventDefault();
-        event.stopPropagation();
-
-        if (!contentRef.current) return;
-
-        const delta = isHotkey('arrowup', event.nativeEvent) ? -1 : 1;
-        const elements = Array.from(
-          contentRef.current.querySelectorAll(
-            '.Dropdown__menu__option:not(.is-disabled)',
-          ),
-        );
-        const selectedOption = contentRef.current.querySelector(
-          '.Dropdown__menu__option.is-selected',
-        );
-        const index = selectedOption ? elements.indexOf(selectedOption) : -1;
-        let nextOption: Element | undefined;
-
-        if (index !== -1) {
-          const nextIndex =
-            index + delta < 0
-              ? elements.length - 1
-              : (index + delta) % elements.length;
-          nextOption = elements[nextIndex];
-        } else {
-          nextOption = elements[0];
-        }
-
-        selectedOption?.classList.remove('is-selected');
-
-        if (nextOption) {
-          highlightOption(event.currentTarget, nextOption);
-        }
+        return;
       }
 
       // In the search field, Space types a space
       if (
-        isHotkey('enter', event.nativeEvent) ||
-        (isHotkey('space', event.nativeEvent) &&
-          event.target === menuRef.current)
+        isHotkey('space', event.nativeEvent) &&
+        event.target === menuRef.current
       ) {
         event.preventDefault();
         event.stopPropagation();
+        pickHighlighted(event);
+        return;
+      }
 
-        if (!contentRef.current) return;
-
-        const selectedOption = contentRef.current.querySelector(
-          '.Dropdown__menu__option.is-selected',
-        );
-        if (selectedOption) {
-          const id = (selectedOption as HTMLButtonElement).dataset.optionId;
-          const option = options.find((x) => x.id === id);
-          if (option?.handler) {
-            option.handler(event);
-          }
-        }
+      if (handleListKeyDown(event)) {
+        event.stopPropagation();
       }
     },
-    [options, closeMenu, triggerId],
+    [closeMenu, triggerId, pickHighlighted, handleListKeyDown],
+  );
+
+  const menuContext = useMemo(
+    () => ({
+      searchTerm,
+      registerOption,
+      highlightStore,
+      setHighlighted,
+    }),
+    [searchTerm, registerOption, highlightStore, setHighlighted],
   );
 
   return (
@@ -261,6 +233,7 @@ export default function MenuContent({
       id={isRoot ? menuId : undefined}
       role="menu"
       aria-labelledby={isRoot ? triggerId : undefined}
+      aria-activedescendant={showSearch ? undefined : highlightedId}
       lang={lang}
       tabIndex={-1}
       ref={menuRef}
@@ -276,7 +249,7 @@ export default function MenuContent({
           // The menu can be smaller than its height before the search only
           // if the space on the page is now smaller
           minHeight: sizeBeforeSearch
-            ? `min(${sizeBeforeSearch.height}px, var(--maxHeight, 100vh))`
+            ? `min(${sizeBeforeSearch.height}px, var(--Dropdown-content-max-height, 100vh))`
             : undefined,
           '--Dropdown-item-padding-y': optionPaddingY
             ? `${optionPaddingY}px`
@@ -291,14 +264,13 @@ export default function MenuContent({
           value={searchTerm || ''}
           onChange={handleChange}
           onKeyDown={handleKeyDown}
+          aria-activedescendant={highlightedId}
           placeholder={
             searchPlaceholder ? tm(searchPlaceholder) : t('dropdown.search')
           }
         />
       )}
-      <MenuContext.Provider
-        value={{ searchTerm, addOption, setClickHandlerForOption }}
-      >
+      <MenuContext.Provider value={menuContext}>
         <div ref={contentRef}>{children}</div>
       </MenuContext.Provider>
     </MenuPanel>

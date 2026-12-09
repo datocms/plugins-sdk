@@ -4,13 +4,10 @@ import { GroupBase, OptionProps } from 'react-select';
 import { Dropdown } from '../../actions/Dropdown';
 import { BaseSelectOption } from './';
 
-// react-select moves the focus through the options with its own keys. The
-// button of the item must not take the focus with Tab.
-const CONTENT_PROPS = { tabIndex: -1 };
-
-// An option is an item of the Dropdown menus. The highlight of react-select
-// is "selected". In a single selection, the chosen value is "active": the
-// gutter at the left of the option shows a check.
+// An option is an item of the Dropdown menus. In a single selection, the
+// chosen value is "active": the gutter at the left of the option shows a
+// check. react-select gives the option the role "option", and an option
+// cannot hold a control: the label is a text, and the row takes the click.
 function SelectOption<O extends BaseSelectOption, G extends GroupBase<O>>({
   children,
   innerRef,
@@ -26,10 +23,12 @@ function SelectOption<O extends BaseSelectOption, G extends GroupBase<O>>({
       ref={innerRef}
       aria-disabled={isDisabled}
       className={classNames('SelectInput__option', isDisabled && 'is-disabled')}
-      selected={isFocused}
+      // react-select does not give the input that focused the option. The
+      // option has no preview, so the source changes nothing else.
+      highlighted={isFocused ? 'keyboard' : undefined}
       active={isMulti ? undefined : isSelected}
       clickable
-      contentProps={CONTENT_PROPS}
+      staticLabel
     >
       {children}
     </Dropdown.MenuItem>

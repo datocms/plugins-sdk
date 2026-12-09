@@ -48,6 +48,11 @@
 .SelectInput__control--smaller.is-focused {
   box-shadow: none;
 }
+/* A click on any part of the control opens the menu, thus the control shows
+   the cursor of a button */
+.SelectInput__control:not(.is-disabled, .is-read-only) {
+  cursor: pointer;
+}
 .SelectInput__control--fit {
   width: max-content;
   max-width: 100%;
@@ -85,14 +90,21 @@
   .SelectInput__control.is-disabled & {
     color: var(--color--disabled-field--ink);
   }
+  /* The caret is in front of the value when the menu is open. With the color
+     of a placeholder, the value looks like a hint, not like text to edit. */
+  .SelectInput__control.is-open & {
+    color: var(--color--ink-placeholder);
+  }
 }
 .SelectInput__input {
   padding: 2px 0;
   margin: var(--SelectInput-value-margin);
   color: var(--color--ink);
 
+  /* The input is in the same grid cell as the value. With the same left
+     margin, the caret is at the start of the value. */
   .SelectInput__control--smaller & {
-    margin: 1px 1px 1px 4px;
+    margin: 1px 1px 1px var(--SelectInput-value-margin);
   }
   .SelectInput__control--accent & {
     color: var(--color--primary-soft--ink);
@@ -101,6 +113,11 @@
      frame already shows the focus. */
   input:focus {
     box-shadow: none;
+  }
+  /* The user can type only to search the menu. Thus the caret shows only
+     when the menu is open. A key opens the menu. */
+  .SelectInput__control:not(.is-open) & input {
+    caret-color: transparent;
   }
 }
 .SelectInput__input--inert {
@@ -226,12 +243,12 @@
   padding: var(--Dropdown-padding);
 }
 /* The label of an option can be on more lines. The highlight is only on the
-   option that react-select focuses ("is-selected"), also when the arrow keys
-   move it away from the pointer. */
+   option that react-select focuses ("is-highlighted"), also when the arrow
+   keys move it away from the pointer. */
 .Dropdown__menu__option.SelectInput__option {
   white-space: normal;
 
-  &:not(.is-selected):hover {
+  &:not(.is-highlighted):hover {
     background-color: transparent;
   }
   &:active:not(.is-disabled) {

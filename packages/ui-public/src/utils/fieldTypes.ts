@@ -24,7 +24,10 @@ export type FieldType =
   | 'text'
   | 'video';
 
-/** A group of field types, as the "Add new field" menu of a model shows it */
+/**
+ * A group of field types. Each group has an icon and a pair of colors (see
+ * `FieldTypeAvatar` and `fieldTypeSurface`).
+ */
 export type FieldGroupName =
   | 'text'
   | 'rich_text'
@@ -38,10 +41,7 @@ export type FieldGroupName =
   | 'reference'
   | 'json';
 
-/**
- * The groups of field types, with their types, in the order of the "Add new
- * field" menu of a model
- */
+/** The groups of field types, with their types */
 export const fieldTypeGroups: readonly {
   readonly name: FieldGroupName;
   readonly types: readonly FieldType[];
@@ -57,6 +57,32 @@ export const fieldTypeGroups: readonly {
   { name: 'seo', types: ['slug', 'seo'] },
   { name: 'reference', types: ['link', 'links'] },
   { name: 'json', types: ['json'] },
+];
+
+/**
+ * A section of the "Add new field" menu of a model. The small groups go
+ * together in `other`.
+ */
+export type FieldMenuGroupName =
+  | Exclude<FieldGroupName, 'boolean' | 'location' | 'color' | 'json'>
+  | 'other';
+
+/**
+ * The sections of the "Add new field" menu of a model, with their types, in
+ * the order of the menu
+ */
+export const fieldTypeMenuGroups: readonly {
+  readonly name: FieldMenuGroupName;
+  readonly types: readonly FieldType[];
+}[] = [
+  { name: 'text', types: ['string', 'text', 'structured_text'] },
+  { name: 'rich_text', types: ['single_block', 'rich_text'] },
+  { name: 'media', types: ['file', 'gallery', 'video'] },
+  { name: 'datetime', types: ['date', 'date_time'] },
+  { name: 'number', types: ['integer', 'float'] },
+  { name: 'seo', types: ['slug', 'seo'] },
+  { name: 'reference', types: ['link', 'links'] },
+  { name: 'other', types: ['boolean', 'lat_lon', 'color', 'json'] },
 ];
 
 const groupOfType = new Map<string, FieldGroupName>(
@@ -98,8 +124,13 @@ export function fieldTypeMessage(fieldType: string): TextMessage {
     : fieldType;
 }
 
-/** The name of a group of field types, for example `{ id: 'fieldGroup.media.title' }` ("Media") */
-export function fieldGroupMessage(group: FieldGroupName): TextMessage {
+/**
+ * The name of a group of field types or of a section of the "Add new field"
+ * menu, for example `{ id: 'fieldGroup.media.title' }` ("Media")
+ */
+export function fieldGroupMessage(
+  group: FieldGroupName | FieldMenuGroupName,
+): TextMessage {
   return { id: `fieldGroup.${group}.title` };
 }
 

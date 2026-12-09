@@ -76,6 +76,7 @@ export type UiTextKey =
   | 'fieldGroup.location.title'
   | 'fieldGroup.media.title'
   | 'fieldGroup.number.title'
+  | 'fieldGroup.other.title'
   | 'fieldGroup.reference.title'
   | 'fieldGroup.rich_text.title'
   | 'fieldGroup.seo.title'

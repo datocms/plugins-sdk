@@ -1,123 +1,24 @@
 # datocms-plugin-sdk
 
-## 3.0.0-next.5
+## 3.0.0
 
-### Fixed
-
-- **Hook reference: five hooks were missing from the docs**
-  
-  The hook reference of the docs now lists `renderManualFieldExtensionConfigScreen`, `renderInspector`, `renderInspectorPanel`, `initialLocationQueryForItemSelector` and `contentAreaSidebarItems`.
-
-## 3.0.0-next.4
-
-### New
-
-- **`ctx.loadItemPresentationInfo`: new method, resolves how DatoCMS presents some records**
-  
-  It gives the title, the image, the model, the status, the validity and the path of the page of each record, the same that DatoCMS shows in its lists. The result includes the presentation of the plugins that implement `buildItemPresentationInfo`.
-  
-  `ctx.loadItemPresentationInfo(itemsOrIds, options)`:
-  
-  - Pass IDs or full records. The ID of a block works too, with no path of a page. One call resolves the whole list.
-  - The result is an array with the order and the length of `itemsOrIds`, as the other `load…` methods of `ctx` give an array. The entry at index i is the presentation of the record at index i. It is `null` for a record that does not exist or that the user cannot read. The same ID twice gives two entries.
-  - `options.preferredImageSize` gives the size of the crop of the assets and of the video frames in CSS pixels (32×32 by default). DatoCMS asks the image at twice that size.
-  - The type `ResolvedItemPresentationInfo` has the type guard `isResolvedItemPresentationInfo`.
-  
-  ```js
-  const [info] = await ctx.loadItemPresentationInfo([itemId]);
-  ```
-  
-  **Action needed:** an older DatoCMS host does not have the method. Check that `ctx.loadItemPresentationInfo` is defined before you call it.
-- **`ctx.loadItems`: new method, loads some records by ID**
-  
-  Use it for the records of the value of a link field, which holds only their IDs. The ID of a block works too: the result is the block. One call loads the whole list.
-  
-  - A record has the shape that `ctx.selectItem()` and `ctx.editItem()` give: the current version, with its draft changes, and the fields of blocks hold the IDs of the blocks.
-  - The result is an array with the order and the length of `itemIds`. The entry at index i is the record with the ID at index i. It is `null` for a record that does not exist or that the user cannot read. The same ID twice gives two entries.
-  - The result is a snapshot: call the method again to get the changes.
-  
-  ```js
-  const [item] = await ctx.loadItems([itemId]);
-  ```
-  
-  **Action needed:** an older DatoCMS host does not have the method. Check that `ctx.loadItems` is defined before you call it.
-- **`ctx.loadUploads`: new method, loads some assets of the Media Area by ID**
-  
-  Use it for the assets of the value of a file or gallery field, which holds only their `upload_id`. One call loads the whole list.
-  
-  - The result is an array with the order and the length of `uploadIds`, as the other `load…` methods of `ctx` give an array. The entry at index i is the asset with the ID at index i. It is `null` for an asset that does not exist or that the user cannot read. The same ID twice gives two entries.
-  - The result is a snapshot: call the method again to get the changes.
-  
-  ```js
-  const [upload] = await ctx.loadUploads([uploadId]);
-  ```
-  
-  **Action needed:** an older DatoCMS host does not have the method. Check that `ctx.loadUploads` is defined before you call it.
-
-## 3.0.0-next.3
+The only breaking change is the names of the icons. See [From 2.x to 3](https://www.datocms.com/docs/plugin-sdk/upgrading-to-v3).
 
 ### Breaking
 
-- **`icon`: takes a Lucide icon name, `AwesomeFontIconIdentifier` removed**
-  
-  The `icon` of a plugin takes the name of a [Lucide icon](https://lucide.dev/icons), not of a Font Awesome icon. This applies to:
-  
-  - the main navigation tabs
-  - the items of the content and settings sidebars
-  - the asset sources
-  - the custom marks of Structured Text
-  - the dropdown actions and their groups
-  
-  The new `LucideIconIdentifier` type lists the names. A custom SVG (`SvgDefinition`) and, where the SDK accepts it, an emoji (`EmojiDefinition`) work as before. DatoCMS still draws the Font Awesome names of plugins built on an older SDK, with the Lucide icon of the same meaning.
-  
-  **Action needed:** find the Lucide icon with the same meaning on https://lucide.dev/icons and give its name (for example `"zap"` for the old `"bolt"`, `"search"` for `"magnifying-glass"`).
-
-## 2.6.0-next.2
+- The `icon` of a plugin takes the name of a [Lucide icon](https://lucide.dev/icons), not of a Font Awesome icon: the main navigation tabs, the items of the content and settings sidebars, the asset sources, the custom marks of Structured Text, and the dropdown actions and their groups. The new `LucideIconIdentifier` type lists the names, and `AwesomeFontIconIdentifier` goes away. A custom SVG (`SvgDefinition`) and, where the SDK accepts it, an emoji (`EmojiDefinition`) work as before. To update a plugin, find the Lucide icon with the same meaning and give its name (for example `"zap"` for the old `"bolt"`, `"search"` for `"magnifying-glass"`). DatoCMS keeps drawing the Font Awesome names of the plugins built on an older SDK.
 
 ### New
 
-- **`ctx.openItemFormSidebar`: new method to open a sidebar of the record form**
-  
-  `ctx.openItemFormSidebar(sidebarId, { parameters })` opens one of the sidebars of the plugin. The sidebar receives the optional `parameters` in `ctx.parameters`.
-  
-  It is available wherever the item form methods are: outlets, sidebar panels, sidebars, field extensions, and the dropdown actions of the form and of the fields.
-
-## 2.6.0-next.1
-
-### Changed
-
-- **`connect()`: key presses that the plugin does not handle go to DatoCMS**
-  
-  The shortcuts of the app (⌘K, the `G` chords, `?`) now also work while a plugin has the focus. A key from a plugin never runs an action on the content of the page, as the keys of a record.
-  
-  - A plugin handles a key when it calls `preventDefault()` on the `keydown` event. The SDK then does not send it.
-  - In a text field, only the keys with ⌘ or Ctrl go to DatoCMS.
-  - ⌘K (Ctrl+K out of macOS) goes to DatoCMS at once, also from a text field. A plugin that needs this key calls `preventDefault()` on it in a listener of an element (a React handler is one).
-  - DatoCMS runs a key only while the iframe of the plugin has the focus.
-  - An Escape that the plugin does not prevent closes the dialog of DatoCMS around the plugin.
-- **`itemFormDropdownActions` and 3 more: the actions also show in the command palette**
-  
-  This is true for `itemFormDropdownActions`, `itemsDropdownActions`, `uploadsDropdownActions` and `schemaItemTypeDropdownActions`. The command palette is the one of DatoCMS.
-
-## 2.6.0-next.0
-
-### New
-
-- **`ctx.openConfirm`: new options `explicitConfirmation` and `acknowledgement`**
-  
-  The confirmation panel of a plugin can ask for the same checks as the panels of DatoCMS itself, before the choices turn on:
-  
-  - `explicitConfirmation: { label, confirmString }`: the user must type `confirmString` (for example the name of a project) in an input.
-  - `acknowledgement`: the label of a switch that the user must turn on.
-  
-  Both are optional. A DatoCMS that is older than this release ignores them and shows the panel without the checks.
-- **`ctx.ui`: new fields `dateFormat`, `timezone`, and `twentyFourHour`**
-  
-  `ctx.ui` had only `locale`. It now also carries the settings that DatoCMS uses to show dates and times. A plugin can format dates the way the user sees them everywhere else.
-  
-  - `dateFormat`: a `date-fns` pattern, such as `dd/MM/yyyy`
-  - `timezone`: an IANA time zone, such as `Europe/Rome`
-  - `twentyFourHour`: `true` for a 24-hour clock, `false` for a 12-hour one
+- **Load records and assets by ID.** Three new methods of `ctx` load a whole list in one call. Each result is an array with the order and the length of the input, with `null` for an entry that does not exist or that the user cannot read. An older DatoCMS does not have them: check that the method is defined before you call it. See [Loading records and assets](https://www.datocms.com/docs/plugin-sdk/loading-records-and-assets).
+  - `ctx.loadItems(itemIds)`: the records, for example the records of the value of a link field. The ID of a block works too.
+  - `ctx.loadUploads(uploadIds)`: the assets of the Media Area, for example the assets of the value of a file or gallery field.
+  - `ctx.loadItemPresentationInfo(itemsOrIds, options)`: how DatoCMS presents the records in its lists: the title, the image, the model, the status, the validity and the path of the page of the record.
+- `ctx.openItemFormSidebar(sidebarId, { parameters })`: a plugin opens one of its sidebars of the record form. The sidebar receives the parameters in `ctx.parameters`. Available wherever the item form methods are.
+- `ctx.ui` has the date settings of the user: `dateFormat` (a `date-fns` pattern, such as `dd/MM/yyyy`), `timezone` (an IANA time zone, such as `Europe/Rome`) and `twentyFourHour`.
+- `ctx.openConfirm` takes `explicitConfirmation: { label, confirmString }` (the user must type `confirmString`) and `acknowledgement` (the label of a switch that the user must turn on). An older DatoCMS ignores them.
+- `connect()` sends the key presses that the plugin does not handle to DatoCMS, so the shortcuts of the app (⌘K, the `G` chords, `?`) also work while a plugin has the focus. A plugin handles a key when it calls `preventDefault()` on the `keydown` event. In a text field, only the keys with ⌘ or Ctrl go to DatoCMS. An Escape that the plugin does not prevent closes the dialog around the plugin.
+- The actions of `itemFormDropdownActions`, `itemsDropdownActions`, `uploadsDropdownActions` and `schemaItemTypeDropdownActions` also show in the command palette of DatoCMS.
 
 ## 2.5.0
 

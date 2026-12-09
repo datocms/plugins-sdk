@@ -1,18 +1,41 @@
-import { createContext, SyntheticEvent, useContext } from 'react';
+import React, {
+  createContext,
+  type SyntheticEvent,
+  useContext,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import type {
+  HighlightedOption,
+  HighlightSource,
+} from '../../hooks/useActiveDescendant';
+
+// The highlighted option of the menu, for the options. Each option subscribes to
+// it and renders again only when its own state changes: a move of the
+// highlight renders two options, not the full menu.
+type HighlightStore = {
+  get: () => HighlightedOption | null;
+  subscribe: (listener: () => void) => () => void;
+};
 
 type Context = {
   searchTerm: string;
-  addOption: (id: string) => void;
-  setClickHandlerForOption: (
+  // Adds an option to the menu, with the function that picks it on Enter.
+  // Returns the function that removes it.
+  registerOption: (
     id: string,
-    handler: (e: SyntheticEvent) => void,
-  ) => void;
+    pick: (event: SyntheticEvent) => void,
+  ) => () => void;
+  highlightStore: HighlightStore;
+  setHighlighted: (option: HighlightedOption | null) => void;
 };
 
 const MenuContext = createContext<Context>({
   searchTerm: '',
-  addOption: () => {},
-  setClickHandlerForOption: () => {},
+  registerOption: () => () => {},
+  highlightStore: { get: () => null, subscribe: () => () => {} },
+  setHighlighted: () => {},
 });
 
 export default MenuContext;
@@ -22,4 +45,51 @@ export default MenuContext;
 // is empty).
 export function useMenuSearchTerm() {
   return useContext(MenuContext).searchTerm;
+}
+
+// A store with a stable identity, so the value of the context does not change
+// when the highlight moves
+export function useHighlightStore(
+  highlighted: HighlightedOption | null,
+): HighlightStore {
+  const highlightedRef = useRef(highlighted);
+  const [listeners] = useState(() => new Set<() => void>());
+  const [store] = useState<HighlightStore>(() => ({
+    get: () => highlightedRef.current,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  }));
+
+  useLayoutEffect(() => {
+    highlightedRef.current = highlighted;
+
+    for (const listener of Array.from(listeners)) {
+      listener();
+    }
+  }, [highlighted, listeners]);
+
+  return store;
+}
+
+// The input that highlighted the option, or null when it has no highlight
+export function useOptionHighlightSource(id: string): HighlightSource | null {
+  const { highlightStore } = useContext(MenuContext);
+
+  const [source, setSource] = useState<HighlightSource | null>(null);
+
+  useLayoutEffect(() => {
+    const update = () => {
+      const highlighted = highlightStore.get();
+      setSource(highlighted?.id === id ? highlighted.source : null);
+    };
+
+    update();
+    return highlightStore.subscribe(update);
+  }, [highlightStore, id]);
+
+  return source;
 }

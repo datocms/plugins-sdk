@@ -152,6 +152,7 @@ export const entries = {
   Message: 'ui-public/Message',
 
   // Hooks
+  'hooks/useActiveDescendant': 'ui-public/hooks/useActiveDescendant',
   'hooks/useAsyncSelectOptions': 'ui-public/hooks/useAsyncSelectOptions',
   'hooks/useClickOutside': 'ui-public/hooks/useClickOutside',
   'hooks/useCopyToClipboard': 'ui-public/hooks/useCopyToClipboard',
@@ -169,6 +170,7 @@ export const entries = {
   // Utils
   'utils/formatDate': 'ui-public/utils/formatDate',
   'utils/fieldTypes': 'ui-public/utils/fieldTypes',
+  'utils/searchRank': 'ui-public/utils/searchRank',
   // The other helpers of the module write English words
   'utils/format': {
     module: 'ui-public/utils/format',
