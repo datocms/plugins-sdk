@@ -14,7 +14,7 @@ react-ui 3 is a new library. Its components are the components of DatoCMS itself
 - **The parts of a component are its members**: `Dropdown.Option`, `Toolbar.Button`, `Page.Group`. The separate exports (`DropdownOption`, `ToolbarButton`) are gone.
 - **react-ui ships no icons.** `BackIcon`, `CaretDownIcon` and the other icons of 2.x are gone. A prop that takes an icon takes a React component that renders an `svg`: use an icon library, such as `lucide-react`, or your own files.
 - **`Canvas` does not write the 2.1 CSS variables** (`--accent-color`, `--primary-color`, `--base-body-color`, `--border-color`, and the others). Use the semantic color tokens (`--color--surface`, `--color--ink`, `--color--border`, and the others). `--spacing-xs`, `--negative-spacing-xs`, `--font-size-s` and `--font-size-xxs` are gone too.
-- **React 18 or 19 and `datocms-plugin-sdk` 3 are required.** Update the two packages together.
+- **React 18 or 19 is required.**
 - **The fonts come from www.datocms.com.** A plugin with a Content Security Policy must allow `font-src https://www.datocms.com`.
 
 ### New
