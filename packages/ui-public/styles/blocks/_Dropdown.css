@@ -44,6 +44,8 @@
   svg {
     display: inline-block;
     flex: none;
+    width: 1em;
+    height: 1em;
     line-height: 0.6;
     vertical-align: middle;
     color: var(--color--ink-subtle);
@@ -83,6 +85,8 @@
   );
 
   min-width: 200px;
+  /* --maxWidth is the room for the outer box of the menu, as --maxHeight */
+  max-width: calc(var(--maxWidth) - 2 * var(--Dropdown-padding) - 2px);
   max-height: var(--Dropdown-content-max-height);
   padding: var(--Dropdown-padding);
   overflow-y: auto;
@@ -219,6 +223,8 @@
 
   > svg {
     flex: none;
+    width: 1em;
+    height: 1em;
     font-size: 12px;
   }
 
@@ -440,6 +446,7 @@
   gap: 8px;
   align-items: center;
   width: 100%;
+  min-width: 0;
   color: inherit;
   text-align: left;
   text-decoration: none;
@@ -447,6 +454,8 @@
   > svg {
     display: inline-block;
     flex: none;
+    width: 1em;
+    height: 1em;
     font-size: 16px;
     vertical-align: middle;
     color: var(--color--ink-subtle);
@@ -469,6 +478,11 @@
     height: 16px;
     font-size: 16px;
     line-height: 1;
+  }
+  > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   code {
     margin-bottom: 2px;
@@ -522,6 +536,8 @@
   border-radius: var(--radius-s);
 
   svg {
+    width: 1em;
+    height: 1em;
     color: var(--color--ink-subtle);
   }
 }

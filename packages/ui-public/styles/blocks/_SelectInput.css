@@ -304,6 +304,8 @@
   align-items: center;
 
   svg {
+    width: 1em;
+    height: 1em;
     font-size: 14px;
     color: var(--color--ink-subtle);
   }

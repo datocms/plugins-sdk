@@ -208,6 +208,9 @@
 .Avatar--regular {
   --Avatar-size: 30px;
 }
+.Avatar--medium {
+  --Avatar-size: 32px;
+}
 .Avatar--large {
   --Avatar-size: 40px;
 }

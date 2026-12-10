@@ -1,9 +1,6 @@
 import {
   autoUpdate,
-  flip,
-  offset,
   safePolygon,
-  size,
   useFloating,
   useHover,
   useInteractions,
@@ -16,8 +13,11 @@ import DropdownContext from './DropdownContext';
 import Menu from './Menu';
 import MenuContent from './MenuContent';
 import { useIsMenuSheet } from './MenuSheet';
+import { menuMiddleware } from './menuMiddleware';
 import Option from './Option';
 import { placementStyle } from './placementStyle';
+
+const SUBMENU_PLACEMENT = 'right-start';
 
 export type SubmenuProps = {
   /** The label of the option that opens the submenu */
@@ -54,24 +54,15 @@ export default function Submenu({
   } = useFloating({
     open: isOpen,
     onOpenChange: setIsOpen,
-    placement: 'right-start',
+    placement: SUBMENU_PLACEMENT,
     whileElementsMounted: autoUpdate,
-    middleware: [
-      // The submenu touches the trigger option, so it covers the padding and
-      // the border of the parent menu. It goes up by the same 5px, so its
-      // first option is at the same level as the trigger option.
-      offset({ mainAxis: 0, crossAxis: -5 }),
-      flip(),
-      size({
-        padding: 30,
-        apply({ availableHeight, elements }) {
-          elements.floating.style.setProperty(
-            '--maxHeight',
-            `${Math.max(0, availableHeight)}px`,
-          );
-        },
-      }),
-    ],
+    // The submenu touches the trigger option, so it covers the padding and
+    // the border of the parent menu. It goes up by the same 5px, so its
+    // first option is at the same level as the trigger option.
+    middleware: menuMiddleware(SUBMENU_PLACEMENT, {
+      mainAxis: 0,
+      crossAxis: -5,
+    }),
   });
 
   const hover = useHover(context, {

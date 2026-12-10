@@ -28,6 +28,8 @@
   }
   > svg {
     flex: none;
+    width: 1em;
+    height: 1em;
   }
   > .ItemTypeEmoji {
     flex: none;

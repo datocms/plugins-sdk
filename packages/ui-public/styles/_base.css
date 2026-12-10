@@ -25,6 +25,18 @@ body {
      grid and flex layouts would change. */
   overflow-wrap: break-word;
 }
+/* macOS makes light text on a dark surface thicker than dark text on a light
+   surface. The regular weight gets more of it than the bold weight, thus bold
+   text shows less. The light scheme sets the default again, for a light part
+   in a dark page. */
+[data-color-scheme="dark"] {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+[data-color-scheme="light"] {
+  -webkit-font-smoothing: auto;
+  -moz-osx-font-smoothing: auto;
+}
 ::selection {
   background-color: var(--color--text-selection--surface);
 }

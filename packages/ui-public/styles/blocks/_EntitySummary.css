@@ -21,6 +21,8 @@
      the card next to the option with the same icon */
   > svg {
     flex: none;
+    width: 1em;
+    height: 1em;
     font-size: 16px;
     color: var(--color--ink-subtle);
   }

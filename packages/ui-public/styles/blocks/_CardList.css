@@ -56,6 +56,10 @@
   svg {
     color: var(--color--ink-subtle);
   }
+  > svg {
+    width: 1em;
+    height: 1em;
+  }
 }
 /* The parts of the header and the trailing part of a row share the width
    in equal parts, and a part that needs less gives the rest to the others

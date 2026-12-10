@@ -91,6 +91,10 @@
     text-overflow: ellipsis;
     text-wrap: nowrap;
   }
+  svg {
+    width: 1em;
+    height: 1em;
+  }
   svg:first-child {
     margin-right: 10px;
     color: var(--color--ink);
@@ -122,6 +126,8 @@
   }
   svg {
     display: block;
+    width: 1em;
+    height: 1em;
   }
   &:--enabled:hover {
     background: var(--color--surface-hover);

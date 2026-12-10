@@ -103,6 +103,14 @@
   /* More open than the text of the UI: the user reads and writes long
      paragraphs here */
   --editor-content-line-height: 1.5;
+  /* The weight of bold text in the content. It is heavier than
+     --font-weight-strong: in a paragraph, only the weight shows that a word
+     is bold. */
+  --editor-content-font-weight-strong: 700;
+  /* The color of bold text in the content. In the dark scheme it is brighter
+     than the text around it: light text on a dark surface looks thick at each
+     weight, thus the weight alone shows less. */
+  --editor-content-strong-color: inherit;
   /* The minimum height of the content, without the top and bottom spaces: it
      gives the height of an editor with no content */
   --editor-content-min-height: 50px;
@@ -119,6 +127,13 @@
   :root {
     --editor-content-fullscreen-margin: 80px;
   }
+}
+
+[data-color-scheme="light"] {
+  --editor-content-strong-color: inherit;
+}
+[data-color-scheme="dark"] {
+  --editor-content-strong-color: color-mix(in oklch, currentColor, white 75%);
 }
 
 /* The keyboard focus ring. Use it in box-shadow, also in a list of shadows:

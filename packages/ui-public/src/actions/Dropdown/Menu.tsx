@@ -1,10 +1,7 @@
 import {
   autoUpdate,
-  flip,
   OffsetOptions,
-  offset,
   Placement,
-  size,
   useFloating,
 } from '@floating-ui/react-dom';
 import mergeRefs from '@react-hook/merged-ref';
@@ -19,6 +16,7 @@ import React, { useContext } from 'react';
 import MenuContent, { type ContextualSearch } from './MenuContent';
 import { MenuContainer, MenuPanel } from './MenuParts';
 import { useIsMenuSheet } from './MenuSheet';
+import { menuMiddleware } from './menuMiddleware';
 import Option from './Option';
 import { placementStyle } from './placementStyle';
 import { useTriggerLang } from './useTriggerLang';
@@ -150,19 +148,7 @@ const Menu = React.forwardRef<HTMLDivElement, MenuProps>(
     } = useFloating({
       placement,
       whileElementsMounted: autoUpdate,
-      middleware: [
-        offset(offsetOptions),
-        flip(),
-        size({
-          padding: 30,
-          apply({ availableHeight, elements }) {
-            elements.floating.style.setProperty(
-              '--maxHeight',
-              `${Math.max(0, availableHeight)}px`,
-            );
-          },
-        }),
-      ],
+      middleware: menuMiddleware(placement, offsetOptions),
     });
 
     const { style: placementVars, ...placementAttributes } =

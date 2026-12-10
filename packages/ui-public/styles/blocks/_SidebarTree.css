@@ -105,6 +105,8 @@
   cursor: inherit;
 
   svg {
+    width: 1em;
+    height: 1em;
     color: var(--color--ink-subtle);
   }
 }

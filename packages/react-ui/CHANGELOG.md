@@ -1,5 +1,43 @@
 # datocms-react-ui
 
+## 3.2.0
+
+### Changed
+
+- **`Fonts`: in the dark scheme, the text is thinner on macOS**
+  
+  The text of a `Canvas` in the dark scheme has the same weight as the text of the cms around it. Bold text and titles show more against the regular text.
+
+### New
+
+- **`--editor-content-font-weight-strong`, `--editor-content-strong-color`: new CSS variables**
+  
+  The weight and the color of bold text in the content of a text editor, as the editors of the cms draw it. The weight is heavier than `--font-weight-strong`, and in the dark scheme the color is brighter than the text around it. Use them in a field extension that draws its own editor, so its bold text matches the cms.
+  
+  ```css
+  .my-editor strong {
+    font-weight: var(--editor-content-font-weight-strong);
+    color: var(--editor-content-strong-color);
+  }
+  ```
+- **`Avatar`: new size `medium`**
+  
+  A 32px avatar without a ring, for one person in the image of a row (an `EntityRow` with `layout="row"`).
+
+### Fixed
+
+- **`CopyButton`: in a toolbar, it has the size of the other buttons**
+- **`Dropdown.Menu`: the menu stays inside a narrow frame**
+  
+  A menu that is wider than the room next to its trigger moves back into the frame, and it is never wider than the frame. A long option ends with an ellipsis.
+- **`EmptySlot`: the hidden message does not take the clicks of the actions under it**
+- **Icons: an icon with a size of its own takes the size of the text around it**
+  
+  An icon of a library that draws at a fixed size (lucide-react, at 24px) now has the same size as the other icons in `Button`, the dropdown triggers, `Dropdown.Option`, `Pill`, `SidebarTree`, `CardList`, `EditorToolbar` and `EntitySummary`.
+- **`UserRow`: the face of a person without an image shows whole in a row**
+  
+  In `layout="row"`, the avatar has the size of the image of the row, so the row does not cut the face.
+
 ## 3.1.0
 
 react-ui 3 is a new library. Its components are the components of DatoCMS itself, so a plugin looks and behaves like the interface around it, in the light and in the dark color scheme. It has more than 100 components.

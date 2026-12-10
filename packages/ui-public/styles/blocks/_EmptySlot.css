@@ -34,9 +34,12 @@ button.EmptySlot {
 .EmptySlot > * {
   grid-area: 1 / 1;
 }
+/* A transparent message paints above the actions (opacity below 1 makes a
+   stacking context). Thus it must not take the clicks of the actions. */
 .EmptySlot__message {
   font-size: var(--font-size-m);
   color: var(--color--ink-subtle);
+  pointer-events: none;
   transition: opacity 0.15s ease-out;
 }
 .EmptySlot__actions {

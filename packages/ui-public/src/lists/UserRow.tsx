@@ -167,12 +167,12 @@ type Layout =
 
 export type UserRowProps = Content & Layout;
 
-// The image slot of EntityRow gives the size of the avatar (20px inline,
-// 32px in a row). No avatar size is 32px. "xlarge" has no ring, and its
-// image is sharp at 32px.
+// The avatar has the size of the image slot of EntityRow (20px inline, 32px
+// in a row). The face has cells of whole pixels: in a larger size, the slot
+// cuts it.
 const avatarSizes: Record<UserRowProps['layout'], AvatarSize> = {
   inline: 'small',
-  row: 'xlarge',
+  row: 'medium',
 };
 
 /**

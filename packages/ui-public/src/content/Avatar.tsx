@@ -13,17 +13,19 @@ import {
 } from './avatarPixels';
 
 /**
- * "small" is 20px, "regular" is 30px, "large" is 40px, "xlarge" is 48px.
- * The regular and the large avatars have a ring, so avatars in a stack stay
- * apart. The xlarge avatar is for a single person, for example the header of
- * a profile, so it has no ring.
+ * "small" is 20px, "regular" is 30px, "medium" is 32px, "large" is 40px,
+ * "xlarge" is 48px. The regular and the large avatars have a ring, so avatars
+ * in a stack stay apart. The medium avatar fills the image of a row (an
+ * `EntityRow` with layout="row"). The medium and the xlarge avatars show a
+ * single person, so they have no ring.
  */
-export type AvatarSize = 'small' | 'regular' | 'large' | 'xlarge';
+export type AvatarSize = 'small' | 'regular' | 'medium' | 'large' | 'xlarge';
 
 /** The side of each size in pixels, for example to ask an image of that size */
 export const AVATAR_SIZE_IN_PIXELS: Record<AvatarSize, number> = {
   small: 20,
   regular: 30,
+  medium: 32,
   large: 40,
   xlarge: 48,
 };
@@ -34,6 +36,7 @@ export const AVATAR_SIZE_IN_PIXELS: Record<AvatarSize, number> = {
 const RING_IN_PIXELS: Record<AvatarSize, number> = {
   small: 0,
   regular: 2,
+  medium: 0,
   large: 3,
   xlarge: 0,
 };

@@ -95,6 +95,8 @@
   /* Only the svg takes the color. The bars of a .Spinner paint with
      currentColor, thus they keep the color of the text of the button. */
   svg {
+    width: 1em;
+    height: 1em;
     color: var(--color--primary-soft--ink);
   }
   > .Pill:last-child {
