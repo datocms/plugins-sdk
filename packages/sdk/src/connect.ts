@@ -26,6 +26,7 @@ import type { OnBeforeItemsPublishHook } from './hooks/onBeforeItemsPublish';
 import type { OnBeforeItemsUnpublishHook } from './hooks/onBeforeItemsUnpublish';
 import type { OnBootHook } from './hooks/onBoot';
 import type { OverrideFieldExtensionsHook } from './hooks/overrideFieldExtensions';
+import type { OverrideSeoPreviewHook } from './hooks/overrideSeoPreview';
 import {
   RenderAssetSourceHook,
   renderAssetSourceBootstrapper,
@@ -116,6 +117,7 @@ export type FullConnectParameters = AssetSourcesHook &
   OnBeforeItemUpsertHook &
   OnBootHook &
   OverrideFieldExtensionsHook &
+  OverrideSeoPreviewHook &
   RenderAssetSourceHook &
   RenderConfigScreenHook &
   RenderFieldExtensionHook &

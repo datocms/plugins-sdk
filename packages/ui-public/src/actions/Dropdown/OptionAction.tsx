@@ -18,6 +18,11 @@ export type OptionActionProps = {
    * @default true
    */
   closeMenuOnClick?: boolean;
+  /**
+   * Makes the button a toggle. Give "true" while the toggle is on: the button
+   * then shows also when the pointer is not on the option.
+   */
+  pressed?: boolean;
   /** The tooltip and the accessible name of the icon button */
   label: TextMessage;
 };
@@ -31,6 +36,7 @@ const OptionAction = ({
   alert,
   onClick,
   closeMenuOnClick,
+  pressed,
   label,
 }: OptionActionProps) => {
   const { tm } = useTranslation();
@@ -48,6 +54,7 @@ const OptionAction = ({
               .filter((x) => x)
               .join(' ')}
             ariaLabel={labelText}
+            pressed={pressed}
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();

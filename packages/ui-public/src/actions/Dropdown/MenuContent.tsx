@@ -10,9 +10,11 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { tabbable } from 'tabbable';
 import { useActiveDescendant } from '../../hooks/useActiveDescendant';
 import { useTranslation } from '../../i18n';
 import { type Message, type TextMessage } from '../../Message';
+import { isTextField } from '../Actions/registry';
 import DropdownContext from './DropdownContext';
 import MenuContext, { useHighlightStore } from './MenuContext';
 import { MenuPanel, MenuSearch } from './MenuParts';
@@ -45,6 +47,29 @@ type Props = {
 // An option of a submenu is in another menu, in a portal, so it is not in
 // this list
 const OPTION_SELECTOR = '.Dropdown__menu__option';
+
+// The parts of the menu itself. The arrow keys move through the options,
+// and the focus stays in the search field or on the menu.
+const MENU_PARTS_SELECTOR = `${OPTION_SELECTOR}, .Dropdown__menu__search`;
+
+// The keys that move through the options
+const ARROW_KEYS = ['arrowdown', 'arrowup'];
+
+/**
+ * The control of the content that the Tab key goes to from `from`:
+ * undefined after the last control, and before the first one with
+ * `backwards`. The controls are the fields and the buttons that the content
+ * adds to the menu: a small form, the buttons of a footer. From the menu or
+ * from its search field, the Tab key goes to the first control.
+ */
+function nextContentControl(menu: Element, from: Element, backwards: boolean) {
+  const controls: Element[] = tabbable(menu).filter(
+    (element) => !element.closest(MENU_PARTS_SELECTOR),
+  );
+  const index = controls.indexOf(from);
+
+  return backwards ? controls[index - 1] : controls[index + 1];
+}
 
 /**
  * The options of the menu and the functions that pick them. The menu needs
@@ -182,10 +207,35 @@ export default function MenuContent({
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
-      if (
-        isHotkey('escape', event.nativeEvent) ||
-        isHotkey('tab', event.nativeEvent)
-      ) {
+      const target = event.target as Element;
+
+      // A key in an overlay that the content opens (the calendar of a date
+      // input) comes here through the React tree, and the overlay is out
+      // of the element of the menu. The overlay handles its keys.
+      if (!event.currentTarget.contains(target)) {
+        return;
+      }
+
+      const isTab = isHotkey(['tab', 'shift+tab'], event.nativeEvent);
+      const control =
+        isTab && menuRef.current
+          ? nextContentControl(menuRef.current, target, event.shiftKey)
+          : undefined;
+
+      if (control instanceof HTMLElement) {
+        event.preventDefault();
+        event.stopPropagation();
+        control.focus();
+
+        // As the Tab key of the browser does in a text field
+        if (control instanceof HTMLInputElement) {
+          control.select();
+        }
+
+        return;
+      }
+
+      if (isHotkey('escape', event.nativeEvent) || isTab) {
         event.preventDefault();
         event.stopPropagation();
 
@@ -198,6 +248,28 @@ export default function MenuContent({
 
         closeMenu();
         return;
+      }
+
+      const inControl =
+        target !== menuRef.current && target !== searchInputRef.current;
+
+      if (inControl) {
+        const isArrow = isHotkey(ARROW_KEYS, event.nativeEvent);
+
+        if (isArrow && !isTextField(target) && !event.defaultPrevented) {
+          // A button of the content does not use the arrow keys: they go
+          // back to the options, with the focus.
+          (searchInputRef.current ?? menuRef.current)?.focus();
+        } else {
+          // The key is a key of the control: Enter submits the form of a
+          // field and presses a button. The keys of the list stop here, so
+          // a list of the page around the dropdown does not get them.
+          if (isArrow || isHotkey('enter', event.nativeEvent)) {
+            event.stopPropagation();
+          }
+
+          return;
+        }
       }
 
       // In the search field, Space types a space

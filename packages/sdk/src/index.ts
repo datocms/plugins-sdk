@@ -43,6 +43,7 @@ export * from './hooks/onBeforeItemsUnpublish';
 export * from './hooks/onBeforeItemUpsert';
 export * from './hooks/onBoot';
 export * from './hooks/overrideFieldExtensions';
+export * from './hooks/overrideSeoPreview';
 export * from './hooks/renderAssetSource';
 export * from './hooks/renderConfigScreen';
 export * from './hooks/renderFieldExtension';

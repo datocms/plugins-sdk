@@ -8,7 +8,6 @@ import React, {
   useState,
 } from 'react';
 import { useAutoincrementIntegerId } from '../../hooks/useAutoincrementIntegerId';
-import { useClickOutside } from '../../hooks/useClickOutside';
 import { createFocusReturn } from '../../overlays/focusReturn';
 import DropdownContext from './DropdownContext';
 import Footer from './Footer';
@@ -34,6 +33,7 @@ import ButtonTrigger from './triggers/ButtonTrigger';
 import IconTrigger from './triggers/IconTrigger';
 import PillTrigger from './triggers/PillTrigger';
 import TextualTrigger from './triggers/TextualTrigger';
+import { useClickOutsideTree } from './useClickOutsideTree';
 import { useCloseMenu } from './useCloseMenu';
 import { useDropdownRegistry } from './useDropdownRegistry';
 
@@ -145,7 +145,8 @@ const DropdownRoot = React.forwardRef<HTMLDivElement, PropTypes<any>>(
       [changeOpen, isOpen, isClickOutsideEnabled, isMenuSheet],
     );
 
-    const outsideRef = useClickOutside<HTMLDivElement>(handleClickOutside);
+    const { ref: outsideRef, pressHandlers } =
+      useClickOutsideTree<HTMLDivElement>(handleClickOutside);
     const rootRef = useRef<HTMLDivElement>(null);
     const mergedRef = mergeRefs(outsideRef, ref, rootRef);
 
@@ -187,6 +188,7 @@ const DropdownRoot = React.forwardRef<HTMLDivElement, PropTypes<any>>(
         <DropdownFrame
           className={className}
           open={isOpen || isClosing}
+          pressHandlers={pressHandlers}
           ref={mergedRef}
         >
           <Trigger

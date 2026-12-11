@@ -1673,6 +1673,104 @@
         "lineNumber": 11
       }
     },
+    "overrideSeoPreview": {
+      "name": "overrideSeoPreview",
+      "comment": {
+        "markdownText": "Use this function to give your own previews of an SEO field: the Google\nresult and the social cards. Use it when the website makes its own social\nimage, title or URL.\n\nThe first argument is the preview that DatoCMS calculates from the\ncurrent form values, with its fallbacks. Return a list of previews: one\nfor each frontend of the website, for example production and staging. In\neach preview, give only the keys to change: a missing key keeps the value\nof DatoCMS. Return `undefined` or an empty list to add no preview.\n\nDatoCMS shows the previews of all the plugins, and the editor selects one.\n\nDatoCMS calls this function for the SEO fields of a record. It does not\ncall it for the SEO fields inside blocks.",
+        "tag": "presentation"
+      },
+      "nonCtxArguments": [
+        {
+          "name": "preview",
+          "typeName": "SeoPreview"
+        }
+      ],
+      "ctxArgument": {
+        "type": "Ctx",
+        "additionalProperties": [
+          {
+            "items": {
+              "item": {
+                "comment": {
+                  "markdownText": "The saved record, or `null` when the record was never saved."
+                },
+                "location": {
+                  "filePath": "src/hooks/overrideSeoPreview.ts",
+                  "lineNumber": 44
+                },
+                "type": "Item | null"
+              },
+              "formItem": {
+                "comment": {
+                  "markdownText": "The current form values in the format of the API, as\n`ctx.formValuesToItem` returns them. They can have changes that are not\nsaved."
+                },
+                "location": {
+                  "filePath": "src/hooks/overrideSeoPreview.ts",
+                  "lineNumber": 50
+                },
+                "type": "Omit<Item, 'id' | 'meta'>"
+              },
+              "isFormDirty": {
+                "comment": {
+                  "markdownText": "Whether the form has changes that are not saved."
+                },
+                "location": {
+                  "filePath": "src/hooks/overrideSeoPreview.ts",
+                  "lineNumber": 52
+                },
+                "type": "boolean"
+              },
+              "itemType": {
+                "comment": {
+                  "markdownText": "The model of the record."
+                },
+                "location": {
+                  "filePath": "src/hooks/overrideSeoPreview.ts",
+                  "lineNumber": 54
+                },
+                "type": "ItemType"
+              },
+              "field": {
+                "comment": {
+                  "markdownText": "The SEO field of the preview."
+                },
+                "location": {
+                  "filePath": "src/hooks/overrideSeoPreview.ts",
+                  "lineNumber": 56
+                },
+                "type": "Field"
+              },
+              "locale": {
+                "comment": {
+                  "markdownText": "The locale of the preview."
+                },
+                "location": {
+                  "filePath": "src/hooks/overrideSeoPreview.ts",
+                  "lineNumber": 58
+                },
+                "type": "string"
+              },
+              "seoFieldValue": {
+                "comment": {
+                  "markdownText": "The value of the SEO field in the form for `locale`, or `null` when the\nfield has no value."
+                },
+                "location": {
+                  "filePath": "src/hooks/overrideSeoPreview.ts",
+                  "lineNumber": 63
+                },
+                "type": "SeoFieldValue"
+              }
+            }
+          }
+        ],
+        "additionalMethods": []
+      },
+      "returnType": "MaybePromise<SeoPreviewOverride[] | undefined>",
+      "location": {
+        "filePath": "src/hooks/overrideSeoPreview.ts",
+        "lineNumber": 36
+      }
+    },
     "overrideFieldExtensions": {
       "name": "overrideFieldExtensions",
       "comment": {

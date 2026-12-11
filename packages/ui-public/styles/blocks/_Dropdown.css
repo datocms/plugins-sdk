@@ -554,7 +554,8 @@ button.Dropdown__menu__option__icon {
 
   .Dropdown__menu__option:hover &,
   .Dropdown__menu__option.is-highlighted &,
-  &:focus-visible {
+  &:focus-visible,
+  &[aria-pressed="true"] {
     opacity: 1;
   }
   &:hover,
@@ -564,6 +565,11 @@ button.Dropdown__menu__option__icon {
     svg {
       color: var(--color--ink);
     }
+  }
+  /* On a hovered option the toggles that are off show too: the ink tells
+     the toggle that is on from them. */
+  &[aria-pressed="true"] svg {
+    color: var(--color--ink);
   }
 }
 .Dropdown__menu__option__icon--delete svg {

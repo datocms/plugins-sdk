@@ -219,7 +219,11 @@ const NOT_TEXT_INPUTS = new Set([
   'submit',
 ]);
 
-function isTextField(target: Element | null) {
+/**
+ * True for an element where the user types or picks a value with the keys:
+ * a text input, a textarea, a select, an editable element
+ */
+export function isTextField(target: Element | null) {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;
   if (target instanceof HTMLInputElement) {

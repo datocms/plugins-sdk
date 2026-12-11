@@ -17,6 +17,14 @@ type DropdownFrameProps = {
    * side of the trigger. The live menu floats in a portal and needs none.
    */
   placement?: StaticPlacement;
+  /**
+   * The handlers of the presses in the dropdown, in its menu and in the
+   * overlays that the menu opens (see `useClickOutsideTree`)
+   */
+  pressHandlers?: Pick<
+    React.DOMAttributes<HTMLDivElement>,
+    'onMouseDown' | 'onTouchStart'
+  >;
   /** The trigger, then the menu when it is open */
   children: ReactNode;
 };
@@ -26,9 +34,13 @@ type DropdownFrameProps = {
  * at rest (`Static.tsx`) render it.
  */
 const DropdownFrame = React.forwardRef<HTMLDivElement, DropdownFrameProps>(
-  function DropdownFrame({ open, className, placement, children }, ref) {
+  function DropdownFrame(
+    { open, className, placement, pressHandlers, children },
+    ref,
+  ) {
     return (
       <div
+        {...pressHandlers}
         className={classNames('Dropdown', className, { 'is-open': open })}
         data-placement={placement}
         ref={ref}

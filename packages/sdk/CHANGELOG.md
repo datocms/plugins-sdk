@@ -1,5 +1,36 @@
 # datocms-plugin-sdk
 
+## 3.1.0
+
+### New
+
+- **`overrideSeoPreview`: new hook, give your own previews of an SEO field**
+  
+  Use it when the website makes its own social image, title or URL. The hook gets the preview that DatoCMS calculates from the form, and returns a list of previews: one for each frontend, for example production and staging. DatoCMS shows the previews of all the plugins, and the editor selects one.
+  
+  - In each preview, a missing key keeps the value of DatoCMS. `imageUrl` takes an https URL or a data URL, and `null` removes the image.
+  - `label` names the preview. Without it, DatoCMS shows the name of the plugin.
+  - `savedVersionOnly: true` says that the preview comes from the saved record: DatoCMS tells the editor to save the record to update it.
+  - `undefined` or an empty list adds no preview.
+  - DatoCMS calls the hook for the SEO fields of a record, not for the SEO fields inside blocks.
+  
+  ```ts
+  connect({
+    async overrideSeoPreview(preview, ctx) {
+      if (!ctx.item) return undefined;
+  
+      return [
+        {
+          label: 'Production',
+          url: `https://www.example.com/blog/${ctx.item.attributes.slug}`,
+          imageUrl: `https://www.example.com/og/${ctx.item.id}.png`,
+          savedVersionOnly: true,
+        },
+      ];
+    },
+  });
+  ```
+
 ## 3.0.0
 
 The only breaking change is the names of the icons. See [From 2.x to 3](https://www.datocms.com/docs/plugin-sdk/upgrading-to-v3).

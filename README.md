@@ -118,7 +118,7 @@ Some comments point to a file of the private repository, such as an `AGENTS.md` 
 
 MIT, see [`LICENSE.md`](LICENSE.md).
 
-<sub>Source commit: `15760144c4a8953f46b6f24e23f60308443ab78f`</sub>
+<sub>Source commit: `6e76d734d0ef95f79c147e7ddb4a5a80bd51d4d8`</sub>
 
 <!--datocms-autoinclude-footer start-->
 

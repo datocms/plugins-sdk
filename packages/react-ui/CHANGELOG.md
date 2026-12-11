@@ -1,5 +1,37 @@
 # datocms-react-ui
 
+## 3.3.0
+
+### New
+
+- **`Dropdown.OptionAction`: new prop `pressed`**
+  
+  The prop makes the icon button of an option a toggle, for example the star of a favorite view. While the toggle is on, the button stays visible, so the user sees the state without the pointer on the option. A screen reader announces the button as pressed or not pressed.
+  
+  ```tsx
+  <Dropdown.OptionAction
+    icon={favorite ? StarSolidIcon : StarIcon}
+    label="Favorite"
+    pressed={favorite}
+    closeMenuOnClick={false}
+    onClick={toggleFavorite}
+  />
+  ```
+
+### Fixed
+
+- **`Dropdown`: a click in a popup of the menu content keeps the menu open**
+  
+  A menu with a small form can hold an input that opens its own popup, for example the calendar of `DateTimeInput`. A click on a day sets the value and the menu stays open, so the user can submit the form. A click out of the menu and of the popup still closes the menu.
+- **`Dropdown`: the keyboard works in a form and in a footer of the menu**
+  
+  Tab goes from the menu to the fields and the buttons of its content, moves through them, and closes the menu after the last one. Enter in a field submits the form. While the focus is in a popup of the content, for example the calendar of `DateTimeInput`, Escape closes only the popup.
+
+### Dependencies
+
+- Updated dependencies
+  - datocms-plugin-sdk@3.1.0
+
 ## 3.2.0
 
 ### Changed
