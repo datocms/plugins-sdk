@@ -12,7 +12,8 @@
    the same height with and without an image (chips that are side by side) */
 .EntityRow--inline {
   /* The width and the height of the image: 20px on one line, 32px in a row
-     (layout="row") */
+     (layout="row"), 48px in a card (layout="card"). RecordRow/imageSizes.ts
+     has the same values, for the size of the file that loads. */
   --EntityRow-image-size: 20px;
 
   gap: var(--spacing-s);
@@ -20,6 +21,9 @@
 }
 .EntityRow--row {
   --EntityRow-image-size: 32px;
+}
+.EntityRow--card {
+  --EntityRow-image-size: 48px;
 }
 .EntityRow__image {
   display: block;
@@ -44,7 +48,7 @@
 .EntityRow--inline .EntityRow__image {
   border-radius: var(--radius-xs);
 }
-.EntityRow--row .EntityRow__image {
+:is(.EntityRow--row, .EntityRow--card) .EntityRow__image {
   border-radius: var(--radius-s);
 }
 .EntityRow__content {
@@ -88,6 +92,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* The same emphasis as the title of a closed block (see _RichContent.css) */
+.EntityRow--card .EntityRow__title__text {
+  font-weight: var(--font-weight-strong);
 }
 .EntityRow--multiline-title .EntityRow__title__text {
   display: -webkit-box;

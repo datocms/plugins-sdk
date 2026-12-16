@@ -19,14 +19,20 @@ type HighlightStore = {
   subscribe: (listener: () => void) => () => void;
 };
 
+/** What the menu knows about one of its options */
+export type RegisteredOption = {
+  // Runs on Enter
+  pick: (event: SyntheticEvent) => void;
+  // The pick opens a submenu, thus Arrow Right picks the option too
+  hasSubmenu: boolean;
+};
+
 type Context = {
   searchTerm: string;
-  // Adds an option to the menu, with the function that picks it on Enter.
-  // Returns the function that removes it.
-  registerOption: (
-    id: string,
-    pick: (event: SyntheticEvent) => void,
-  ) => () => void;
+  // Adds an option to the menu. Returns the function that removes it.
+  registerOption: (id: string, option: RegisteredOption) => () => void;
+  // Moves the focus to the search field of the menu, or to the menu
+  focusMenu: () => void;
   highlightStore: HighlightStore;
   setHighlighted: (option: HighlightedOption | null) => void;
 };
@@ -34,6 +40,7 @@ type Context = {
 const MenuContext = createContext<Context>({
   searchTerm: '',
   registerOption: () => () => {},
+  focusMenu: () => {},
   highlightStore: { get: () => null, subscribe: () => () => {} },
   setHighlighted: () => {},
 });

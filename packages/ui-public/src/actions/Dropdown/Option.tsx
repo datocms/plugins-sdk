@@ -283,6 +283,7 @@ const Option = React.forwardRef<HTMLDivElement, OptionProps>(
     });
 
     const isDisabled = Boolean(disabled);
+    const hasSubmenu = submenu !== undefined;
 
     const link = useMemo<MenuItemLink | undefined>(
       () =>
@@ -412,8 +413,12 @@ const Option = React.forwardRef<HTMLDivElement, OptionProps>(
     handlePickRef.current = handlePick;
 
     useEffect(
-      () => registerOption(id, (event) => handlePickRef.current(event)),
-      [id, registerOption],
+      () =>
+        registerOption(id, {
+          pick: (event) => handlePickRef.current(event),
+          hasSubmenu,
+        }),
+      [id, registerOption, hasSubmenu],
     );
 
     // Before the effect reads the text, the option shows and has no rank
@@ -459,14 +464,11 @@ const Option = React.forwardRef<HTMLDivElement, OptionProps>(
       </>
     );
 
-    const contentProps = {
-      ...(link
-        ? { onClick: handleLinkClick }
-        : clickable
-          ? undefined
-          : { onMouseDown: handlePick, onTouchStart: handlePick }),
-      ...(submenu && { 'aria-expanded': submenu.open }),
-    };
+    const contentProps = link
+      ? { onClick: handleLinkClick }
+      : clickable
+        ? undefined
+        : { onMouseDown: handlePick, onTouchStart: handlePick };
 
     const rowProps = link
       ? { onClick: handleRowClick }
@@ -488,6 +490,8 @@ const Option = React.forwardRef<HTMLDivElement, OptionProps>(
       role: isCheckboxItem ? 'menuitemcheckbox' : 'menuitem',
       'aria-checked': isCheckboxItem ? checkbox?.checked : undefined,
       'aria-disabled': isDisabled || undefined,
+      'aria-haspopup': submenu && ('menu' as const),
+      'aria-expanded': submenu?.open,
       searchRank: searchTerm ? rank : undefined,
       highlighted: highlightSource ?? undefined,
       id,

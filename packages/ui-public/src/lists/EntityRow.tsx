@@ -6,7 +6,7 @@ import { type Message } from '../Message';
 type CommonProps = {
   /**
    * The image or the icon. It fills a square slot: 20px inline, 32px in a
-   * row. Without it, the row has no slot.
+   * row, 48px in a card. Without it, the row has no slot.
    */
   image?: ReactNode;
   /** The title, on one line with an ellipsis. */
@@ -35,9 +35,11 @@ export type EntityRowProps = CommonProps &
     | {
         /**
          * "row" shows the kicker above the title and the details below it:
-         * a row of a list, an option of a menu, a card.
+         * a row of a list, an option of a menu, a card. "card" has the same
+         * content with a larger image and a strong title: an entity that is
+         * alone on its card, where the user must recognize it at a glance.
          */
-        layout: 'row';
+        layout: 'row' | 'card';
         /**
          * The line above the title. For a record, it is the model. For
          * example "Netlify".

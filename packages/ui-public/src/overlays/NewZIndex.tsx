@@ -1,4 +1,5 @@
 import React, { useContext } from 'react';
+import { useOpenLayer } from './openLayers';
 
 export const ZIndexContext = React.createContext<number>(10050);
 
@@ -17,6 +18,8 @@ export type NewZIndexProps = {
 export default function NewZIndex({ children, forcedValue }: NewZIndexProps) {
   const currentZIndex = useContext(ZIndexContext);
   const newZindex = forcedValue ? forcedValue : currentZIndex + 10;
+
+  useOpenLayer(newZindex);
 
   return (
     <ZIndexContext.Provider value={newZindex}>

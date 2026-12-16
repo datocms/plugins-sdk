@@ -10,6 +10,8 @@
 .Dropdown__spacer {
   position: absolute;
   inset: 0;
+  /* A wide trigger sets it to open the menu under a point of the trigger */
+  left: var(--Dropdown-anchor-left, 0);
   pointer-events: none;
 }
 .Dropdown__textual-trigger {

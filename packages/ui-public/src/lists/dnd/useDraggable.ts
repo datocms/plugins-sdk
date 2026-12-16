@@ -2,9 +2,11 @@ import {
   draggable,
   type ElementEventBasePayload,
 } from '@atlaskit/pragmatic-drag-and-drop/adapter/element-adapter';
+import { combine } from '@atlaskit/pragmatic-drag-and-drop/combine';
 import { disableNativeDragPreview } from '@atlaskit/pragmatic-drag-and-drop/utils/disable-native-drag-preview';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { enableAutoScrollAround } from './autoScroll';
+import { markElementDrag } from './markElementDrag';
 import type { DragData, RefCallback } from './types';
 
 export type DragPreview =
@@ -39,6 +41,52 @@ export type UseDraggableResult = {
   isDragging: boolean;
 };
 
+// A checkbox or a radio button takes no caret, thus a press on it can still
+// start a drag
+const TEXT_FIELD =
+  'input:not([type="checkbox"], [type="radio"]), textarea, [contenteditable]:not([contenteditable="false"])';
+
+/**
+ * Removes `draggable` from the element while the pointer is down on a text
+ * field in it. Firefox does not place the caret or select text with the
+ * mouse in a field inside a `draggable="true"` element.
+ *
+ * @returns A function that removes the listeners
+ */
+const keepTextFieldsSelectable = (element: HTMLElement) => {
+  const restore = () => {
+    window.removeEventListener('pointerup', restore, true);
+    window.removeEventListener('pointercancel', restore, true);
+    element.draggable = true;
+  };
+
+  const onPointerDown = (event: PointerEvent) => {
+    const field =
+      event.target instanceof Element ? event.target.closest(TEXT_FIELD) : null;
+
+    // The field must be in the element. A handle in a Structured Text editor
+    // is in a contenteditable root, which closest() also finds.
+    if (!field || !element.contains(field)) {
+      // Firefox does not always send a pointerup (for example, after a
+      // context menu), thus a press out of a field sets the attribute again
+      restore();
+      return;
+    }
+
+    element.draggable = false;
+    window.addEventListener('pointerup', restore, true);
+    window.addEventListener('pointercancel', restore, true);
+  };
+
+  element.addEventListener('pointerdown', onPointerDown, true);
+
+  return () => {
+    element.removeEventListener('pointerdown', onPointerDown, true);
+    window.removeEventListener('pointerup', restore, true);
+    window.removeEventListener('pointercancel', restore, true);
+  };
+};
+
 // The hook registers the element again only when the element, the handle or
 // `disabled` change: the callbacks always run with their last value.
 export function useDraggable({
@@ -63,7 +111,8 @@ export function useDraggable({
 
     let disableAutoScroll: (() => void) | null = null;
 
-    return draggable({
+    const stopKeepingTextFieldsSelectable = keepTextFieldsSelectable(element);
+    const unregister = draggable({
       element,
       // A handle that is in the DOM is always the handle, also when the
       // element does not wait for it
@@ -71,6 +120,8 @@ export function useDraggable({
       getInitialData: () => latest.current.getData(),
       onGenerateDragPreview: ({ nativeSetDragImage, location }) => {
         const { preview } = latest.current;
+
+        markElementDrag();
 
         if (preview === 'none') {
           disableNativeDragPreview({ nativeSetDragImage });
@@ -103,6 +154,13 @@ export function useDraggable({
         latest.current.onDrop?.(payload);
       },
     });
+
+    // The effect can return only one cleanup function, thus combine() makes
+    // one function that calls the two. unregister() gives the element back
+    // its original "draggable" attribute. The other function removes the
+    // pointerup listener: without it, a pointerup after the cleanup sets
+    // "draggable" to true on an element that is not draggable.
+    return combine(stopKeepingTextFieldsSelectable, unregister);
   }, [element, handleElement, handle, disabled]);
 
   const ref = useCallback<RefCallback>((node) => setElement(node), []);

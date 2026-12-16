@@ -1,5 +1,68 @@
 # datocms-react-ui
 
+## 3.4.0
+
+### Changed
+
+- **`DragHandle`, `TableList`, `RowList`, `TreeRow`, `Table`: the drag handles are wider**
+  
+  A handle is easier to grab: none is narrower than 24 pixels. The icon has the same size.
+  
+  **Action needed:** a list that keeps a fixed space for a `DragHandle` with `gutter="normal"` must use `--DragHandle-gutter`, which is wider.
+- **`InsertGap`, `TableList`: the "+" and its label are on the right of the items**
+  
+  The "+" does not touch the grips of a sortable list, which stay on the left. The menu of a gap opens under the click on the line. From the keyboard, or with a click on the "+", it opens under the right end of the gap.
+  
+  **Action needed:** move the space of `--InsertGap-gutter` from the left padding to the right padding of your list. Keep a left padding only for the grips. Without space on the right, the "+" goes out of the list.
+- **`RowList.Actions`: the click area of a button is the full height of the row**
+  
+  The buttons look the same. A click just above or below an icon now runs its action.
+- **`SidebarPanel`: the header has a grey background**
+  
+  The header of each panel now looks like a band, as in the sidebars of DatoCMS. The size of the header does not change.
+- **`TextareaInput`: the lines have more space between them**
+  
+  The line height is 1.5, as in the text editors of DatoCMS. An input with many lines is a little taller.
+
+### New
+
+- **`RecordRow`, `EntityRow`: new value `card` for `layout`**
+  
+  The content of a row, with a larger image and a strong title. Use it for a record or an entity that is alone on its card, when the user must recognize it at a glance.
+  
+  ```tsx
+  <RecordRow layout="card" item={record.id} />
+  ```
+- **`RowList.Item`: new props `href` and `newTab` for a row that opens another site**
+  
+  The full row is the link. With `newTab`, the page opens in a new tab and the row shows an icon for it.
+  
+  ```tsx
+  <RowList.Item href="https://www.example.com/blog" newTab>
+    <EntityRow layout="row" title="Published version" />
+  </RowList.Item>
+  ```
+
+### Fixed
+
+- **`Dropdown.Submenu`: the keyboard opens and closes a submenu**
+  
+  Arrow Right, Enter or Space opens it. Arrow Left or Escape goes back to its option.
+- **`InsertGap`: the gaps do not show while the user drags an element**
+  
+  The picture of the dragged item does not have the "+" and the line of its gaps either.
+- **`Modal` and `Dropdown`: the page does not scroll when the focus goes back on close**
+- **`Modal`: a dialog shows over a menu that stays open in a `SplitPane`**
+- **`SortableItem`, `useDraggable`: the mouse works in the text fields of an item in Firefox**
+  
+  In Firefox, a click in the field put the caret at the end of the text, and a drag selected nothing. `SortableTree` gets the same fix.
+- **`SwitchInput`: a disabled switch looks disabled, and a live switch does not**
+  
+  A disabled switch that is off had an outline and stood out more than a live one. It is a quiet pill. In the dark color scheme, the knob of a live switch is white, not dark. On a pale brand color, the knob of an on switch has a thin dark ring. A disabled switch with `forcedOn` looks on, not off.
+- **`TextareaInput`: all the text stays visible when the text size of DatoCMS changes**
+  
+  DatoCMS shows larger text on a wide window. A field that was open when the window became wider kept its height and hid its last line.
+
 ## 3.3.0
 
 ### New

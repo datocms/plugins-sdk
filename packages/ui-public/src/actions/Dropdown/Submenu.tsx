@@ -6,12 +6,20 @@ import {
   useInteractions,
 } from '@floating-ui/react';
 import classNames from 'classnames';
-import React, { ReactNode, useContext, useState } from 'react';
+import React, {
+  ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import NewZIndex from '../../overlays/NewZIndex';
 import Portal from '../../overlays/Portal';
 import DropdownContext from './DropdownContext';
 import Menu from './Menu';
 import MenuContent from './MenuContent';
+import MenuContext from './MenuContext';
 import { useIsMenuSheet } from './MenuSheet';
 import { menuMiddleware } from './menuMiddleware';
 import Option from './Option';
@@ -31,8 +39,9 @@ export type SubmenuProps = {
 };
 
 /**
- * An option that opens a second menu at its side, on hover. On a small
- * screen, a tap opens the second menu.
+ * An option that opens a second menu at its side, on hover, with a click or
+ * with the keyboard (Arrow Right, Enter or Space). On a small screen, a tap
+ * opens the second menu.
  */
 export default function Submenu({
   children,
@@ -42,8 +51,67 @@ export default function Submenu({
 }: SubmenuProps) {
   const isMobile = useIsMenuSheet();
   const [isOpenOnMobile, setIsOpenOnMobile] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
+  const [openedBy, setOpenedBy] = useState<'key' | 'pointer' | null>(null);
+  const isOpen = openedBy !== null;
   const { isClosing } = useContext(DropdownContext);
+  // The menu of the option
+  const { focusMenu, highlightStore, setHighlighted } = useContext(MenuContext);
+  const optionRef = useRef<HTMLDivElement>(null);
+  const floatingRef = useRef<HTMLElement | null>(null);
+
+  const close = useCallback(() => {
+    // The focus would go to the page when the submenu goes away, and the keys
+    // would then have no effect on the menu
+    if (floatingRef.current?.contains(document.activeElement)) {
+      focusMenu();
+    }
+
+    setOpenedBy(null);
+  }, [focusMenu]);
+
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      if (open) {
+        setOpenedBy((current) => current ?? 'pointer');
+      } else {
+        close();
+      }
+    },
+    [close],
+  );
+
+  const handlePick = useCallback((event: React.SyntheticEvent) => {
+    if (event.type === 'keydown') {
+      setOpenedBy('key');
+    } else {
+      setOpenedBy((current) => current ?? 'pointer');
+    }
+  }, []);
+
+  const handleBack = useCallback(() => {
+    close();
+
+    if (optionRef.current) {
+      setHighlighted({ id: optionRef.current.id, source: 'keyboard' });
+    }
+  }, [close, setHighlighted]);
+
+  // "useHover" closes the submenu when the pointer leaves it or its option.
+  // When a key opened the submenu, the pointer can be on another option: the
+  // submenu closes when that option gets the highlight.
+  useEffect(() => {
+    if (openedBy !== 'key') {
+      return;
+    }
+
+    return highlightStore.subscribe(() => {
+      const highlighted = highlightStore.get();
+
+      if (highlighted && highlighted.id !== optionRef.current?.id) {
+        close();
+      }
+    });
+  }, [openedBy, highlightStore, close]);
 
   const {
     refs,
@@ -53,7 +121,7 @@ export default function Submenu({
     isPositioned,
   } = useFloating({
     open: isOpen,
-    onOpenChange: setIsOpen,
+    onOpenChange: handleOpenChange,
     placement: SUBMENU_PLACEMENT,
     whileElementsMounted: autoUpdate,
     // The submenu touches the trigger option, so it covers the padding and
@@ -64,6 +132,15 @@ export default function Submenu({
       crossAxis: -5,
     }),
   });
+
+  const { setFloating: setFloatingRef } = refs;
+  const setFloating = useCallback(
+    (element: HTMLElement | null) => {
+      floatingRef.current = element;
+      setFloatingRef(element);
+    },
+    [setFloatingRef],
+  );
 
   const hover = useHover(context, {
     enabled: !isMobile && !disabled,
@@ -84,13 +161,14 @@ export default function Submenu({
     <div style={{ position: 'relative' }}>
       <div ref={refs.setReference} {...getReferenceProps()}>
         <Option
+          ref={optionRef}
           closeMenuOnClick={false}
           disabled={disabled}
           icon={triggerIcon}
           submenu={{ open: isMobile ? isOpenOnMobile : isOpen }}
           {...(isMobile
             ? { onPick: () => setIsOpenOnMobile(true) }
-            : { forceHover: isOpen })}
+            : { onPick: handlePick, forceHover: isOpen })}
         >
           {triggerContent}
         </Option>
@@ -101,7 +179,7 @@ export default function Submenu({
           <NewZIndex>
             {(zIndex) => (
               <div
-                ref={refs.setFloating}
+                ref={setFloating}
                 className={classNames(
                   'Dropdown__menu-container',
                   isClosing && 'is-closing',
@@ -110,7 +188,14 @@ export default function Submenu({
                 {...placementAttributes}
                 {...getFloatingProps()}
               >
-                <MenuContent isPositioned={isPositioned}>
+                <MenuContent
+                  isPositioned={isPositioned}
+                  submenu={{
+                    optionId: optionRef.current?.id,
+                    openedByKey: openedBy === 'key',
+                    onBack: handleBack,
+                  }}
+                >
                   {children}
                 </MenuContent>
               </div>

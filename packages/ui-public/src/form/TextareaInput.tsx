@@ -121,7 +121,32 @@ function useAutosize(
 
     observer.observe(element);
 
+    // The root font size steps with the width of the window. A field with a
+    // fixed width, for example in a page with a maximum width, gets a larger
+    // text and the same width: the observer does not see it. In the apps, a
+    // media query changes the root size. In a plugin, the SDK writes it in the
+    // style of <html>, and the window of the frame can keep its size.
+    let { fontSize } = window.getComputedStyle(element);
+
+    const handleRootFontSize = () => {
+      const next = window.getComputedStyle(element).fontSize;
+
+      if (next !== fontSize) {
+        fontSize = next;
+        resize();
+      }
+    };
+
+    window.addEventListener('resize', handleRootFontSize);
+
+    const rootObserver = new MutationObserver(handleRootFontSize);
+    rootObserver.observe(document.documentElement, {
+      attributeFilter: ['style'],
+    });
+
     return () => {
+      window.removeEventListener('resize', handleRootFontSize);
+      rootObserver.disconnect();
       observer.disconnect();
       cancelAnimationFrame(frame);
     };

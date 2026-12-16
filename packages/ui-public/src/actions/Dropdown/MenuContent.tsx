@@ -16,7 +16,10 @@ import { useTranslation } from '../../i18n';
 import { type Message, type TextMessage } from '../../Message';
 import { isTextField } from '../Actions/registry';
 import DropdownContext from './DropdownContext';
-import MenuContext, { useHighlightStore } from './MenuContext';
+import MenuContext, {
+  type RegisteredOption,
+  useHighlightStore,
+} from './MenuContext';
 import { MenuPanel, MenuSearch } from './MenuParts';
 import { useTriggerLang } from './useTriggerLang';
 
@@ -27,15 +30,27 @@ import { useTriggerLang } from './useTriggerLang';
  */
 export type ContextualSearch = 'auto' | boolean | { placeholder: TextMessage };
 
+/** The relation of a submenu with the option that opens it */
+type SubmenuOfOption = {
+  // The id of the option: its label is the name of the submenu
+  optionId: string | undefined;
+  // A key opened the submenu: it gets the focus, and its first option gets
+  // the highlight
+  openedByKey: boolean;
+  // Closes the submenu and goes back to the option
+  onBack: () => void;
+};
+
 type Props = {
   children: React.ReactNode;
   noOverflowHidden?: boolean;
   contextualSearch?: ContextualSearch;
   minWidth?: number;
   optionPaddingY?: number;
-  // True for the main menu of a dropdown, false for a submenu. Only the main
-  // menu gets the ID that the trigger refers to and gets the focus on open.
-  isRoot?: boolean;
+  // Only for a submenu. Without it, the menu is the main menu of a dropdown:
+  // it gets the ID that the trigger refers to, and it always gets the focus
+  // on open.
+  submenu?: SubmenuOfOption;
   // A title at the top of the panel (the menu on a small screen)
   title?: Message;
   // True when the menu is at its place next to its trigger. Until then, the
@@ -76,30 +91,33 @@ function nextContentControl(menu: Element, from: Element, backwards: boolean) {
  * the number of the options to show its search field.
  */
 function useOptionRegistry() {
-  const [pickers] = useState(
-    () => new Map<string, (event: SyntheticEvent) => void>(),
-  );
+  const [options] = useState(() => new Map<string, RegisteredOption>());
   const [optionCount, setOptionCount] = useState(0);
 
   const registerOption = useCallback(
-    (id: string, pick: (event: SyntheticEvent) => void) => {
-      pickers.set(id, pick);
+    (id: string, option: RegisteredOption) => {
+      options.set(id, option);
       setOptionCount((count) => count + 1);
 
       return () => {
-        pickers.delete(id);
+        options.delete(id);
         setOptionCount((count) => count - 1);
       };
     },
-    [pickers],
+    [options],
   );
 
   const pickOption = useCallback(
-    (id: string, event: SyntheticEvent) => pickers.get(id)?.(event),
-    [pickers],
+    (id: string, event: SyntheticEvent) => options.get(id)?.pick(event),
+    [options],
   );
 
-  return { optionCount, registerOption, pickOption };
+  const hasSubmenu = useCallback(
+    (id: string) => options.get(id)?.hasSubmenu ?? false,
+    [options],
+  );
+
+  return { optionCount, registerOption, pickOption, hasSubmenu };
 }
 
 export default function MenuContent({
@@ -108,14 +126,18 @@ export default function MenuContent({
   contextualSearch = 'auto',
   minWidth,
   optionPaddingY,
-  isRoot = false,
+  submenu,
   title,
   isPositioned,
 }: Props) {
   const { t, tm, tc } = useTranslation();
+  const isRoot = !submenu;
+  const submenuOpenedByKey = submenu?.openedByKey ?? false;
+  const onBack = submenu?.onBack;
   const { closeMenu, triggerId, menuId } = useContext(DropdownContext);
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const { optionCount, registerOption, pickOption } = useOptionRegistry();
+  const { optionCount, registerOption, pickOption, hasSubmenu } =
+    useOptionRegistry();
 
   const menuRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -186,24 +208,27 @@ export default function MenuContent({
   // A menu that a key opened has its first option highlighted, thus Enter
   // picks it at once
   useEffect(() => {
-    if (isPositioned && isRoot && openedByKeyRef.current) {
+    const openedByKey = isRoot ? openedByKeyRef.current : submenuOpenedByKey;
+
+    if (isPositioned && openedByKey) {
       highlightFirst();
     }
-  }, [isRoot, isPositioned, highlightFirst]);
+  }, [isRoot, submenuOpenedByKey, isPositioned, highlightFirst]);
+
+  const focusMenu = useCallback(() => {
+    (searchInputRef.current ?? menuRef.current)?.focus();
+  }, []);
 
   // Do not use "autoFocus": React calls it before Portal attaches the menu to
   // the document, and focus has no effect on a detached element. Without a
   // search field, the main menu gets the focus, so that the keyboard can
-  // move through the options.
+  // move through the options. A submenu that the pointer opened does not get
+  // it: the arrow keys then stay in the menu of its option.
   useEffect(() => {
-    if (!isPositioned) return;
-
-    if (showSearch) {
-      searchInputRef.current?.focus();
-    } else if (isRoot) {
-      menuRef.current?.focus();
+    if (isPositioned && (showSearch || isRoot || submenuOpenedByKey)) {
+      focusMenu();
     }
-  }, [showSearch, isRoot, isPositioned]);
+  }, [showSearch, isRoot, submenuOpenedByKey, isPositioned, focusMenu]);
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLElement>) => {
@@ -235,7 +260,16 @@ export default function MenuContent({
         return;
       }
 
-      if (isHotkey('escape', event.nativeEvent) || isTab) {
+      const isEscape = isHotkey('escape', event.nativeEvent);
+
+      if (isEscape && onBack) {
+        event.preventDefault();
+        event.stopPropagation();
+        onBack();
+        return;
+      }
+
+      if (isEscape || isTab) {
         event.preventDefault();
         event.stopPropagation();
 
@@ -259,13 +293,35 @@ export default function MenuContent({
         if (isArrow && !isTextField(target) && !event.defaultPrevented) {
           // A button of the content does not use the arrow keys: they go
           // back to the options, with the focus.
-          (searchInputRef.current ?? menuRef.current)?.focus();
+          focusMenu();
         } else {
           // The key is a key of the control: Enter submits the form of a
           // field and presses a button. The keys of the list stop here, so
           // a list of the page around the dropdown does not get them.
           if (isArrow || isHotkey('enter', event.nativeEvent)) {
             event.stopPropagation();
+          }
+
+          return;
+        }
+      }
+
+      // In a search field with a text, the two keys move the text cursor
+      if (!searchInputRef.current?.value) {
+        const opensSubmenu =
+          isHotkey('arrowright', event.nativeEvent) &&
+          highlightedId !== undefined &&
+          hasSubmenu(highlightedId);
+        const goesBack = isHotkey('arrowleft', event.nativeEvent) && onBack;
+
+        if (opensSubmenu || goesBack) {
+          event.preventDefault();
+          event.stopPropagation();
+
+          if (opensSubmenu) {
+            pickHighlighted(event);
+          } else {
+            onBack?.();
           }
 
           return;
@@ -287,24 +343,34 @@ export default function MenuContent({
         event.stopPropagation();
       }
     },
-    [closeMenu, triggerId, pickHighlighted, handleListKeyDown],
+    [
+      closeMenu,
+      triggerId,
+      onBack,
+      focusMenu,
+      highlightedId,
+      hasSubmenu,
+      pickHighlighted,
+      handleListKeyDown,
+    ],
   );
 
   const menuContext = useMemo(
     () => ({
       searchTerm,
       registerOption,
+      focusMenu,
       highlightStore,
       setHighlighted,
     }),
-    [searchTerm, registerOption, highlightStore, setHighlighted],
+    [searchTerm, registerOption, focusMenu, highlightStore, setHighlighted],
   );
 
   return (
     <MenuPanel
       id={isRoot ? menuId : undefined}
       role="menu"
-      aria-labelledby={isRoot ? triggerId : undefined}
+      aria-labelledby={submenu ? submenu.optionId : triggerId}
       aria-activedescendant={showSearch ? undefined : highlightedId}
       lang={lang}
       tabIndex={-1}

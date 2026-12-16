@@ -131,11 +131,7 @@ type MenuItemLabel =
       link?: MenuItemLink;
       contentProps?: Pick<
         React.HTMLAttributes<HTMLElement>,
-        | 'onClick'
-        | 'onMouseDown'
-        | 'onTouchStart'
-        | 'tabIndex'
-        | 'aria-expanded'
+        'onClick' | 'onMouseDown' | 'onTouchStart' | 'tabIndex'
       >;
     }
   // A text, for an option of a listbox: an option cannot hold a control. The

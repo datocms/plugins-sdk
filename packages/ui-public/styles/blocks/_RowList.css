@@ -39,6 +39,18 @@
   overflow: hidden;
 }
 
+.RowList__new-tab {
+  display: flex;
+  flex: none;
+  margin-inline-start: var(--spacing-m);
+  color: var(--color--ink-subtle);
+
+  svg {
+    width: 0.75em;
+    height: 0.75em;
+  }
+}
+
 /* The container already has an inset (a SidebarPanel). The negative margin
    puts the box of a row out of the content of the container, and the
    padding puts the image and the text back on its edge. */
@@ -86,6 +98,23 @@
   }
 }
 
+/* The click area of a button is the full height of the row, and the last
+   button goes to the end of the row. The area is larger than all the rows:
+   the overflow of .RowList__content cuts it at the edges of the row. */
+.RowList__actions .button {
+  position: relative;
+
+  &::after {
+    position: absolute;
+    inset: -50px 0;
+    content: "";
+  }
+
+  &:last-child::after {
+    inset-inline-end: -50px;
+  }
+}
+
 /* A muted row is still a link, thus its text keeps 4.5:1: only the images
    fade. The row keeps its surface, thus the selected state shows. */
 .RowList__item--muted .RowList__content {
@@ -128,24 +157,16 @@
 
 /* The row has no space at its left, so the handle is on the left padding of
    the row. The handle fills the space before the content (the padding of the
-   row and the padding of the content), so the grip is at the center of that
-   space. */
+   row and the padding of the content). */
 .RowList__handle {
   right: auto;
   left: 0;
-  width: calc(8px + var(--spacing-m));
-  @media (--lap) {
-    width: calc(12px + var(--spacing-m));
-  }
 }
 /* A sortable row has a wider left padding, so there is space between the
    handle and the content. All the rows of a list are sortable, or no row is
    sortable, so the rows stay aligned. */
 .RowList__item--sortable {
-  padding-left: 8px;
-  @media (--lap) {
-    padding-left: 12px;
-  }
+  padding-left: 12px;
 }
 /* While the user drags a row, the row under the pointer shows the raised
    surface */

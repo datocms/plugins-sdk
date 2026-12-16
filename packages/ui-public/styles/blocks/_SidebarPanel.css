@@ -10,10 +10,18 @@
 
   border-bottom: 1px solid var(--color--border);
 }
-/* The margin and the padding put the title at the inset, in line with the
-   content. The chevron is after the title. Before the title, it pushes the
+/* The header is a solid band: the user finds the panels of a sidebar at a
+   glance. The margin and the padding put the title at the inset, in line with
+   the content. The chevron is after the title. Before the title, it pushes the
    title out of line with the content, and the inset has no space for it. */
 .SidebarPanel__header {
+  /* token-audit-disable-next-line color-mix -- one step over the band: in light, no surface token is darker than surface-muted */
+  --SidebarPanel-header-hover: color-mix(
+    in oklch,
+    var(--color--ink) 6%,
+    var(--color--surface-muted)
+  );
+
   position: relative;
   box-sizing: border-box;
   display: flex;
@@ -24,12 +32,14 @@
     calc(var(--SidebarPanel-inset) - var(--SidebarPanel-header-margin));
   margin: var(--SidebarPanel-header-margin);
   user-select: none;
+  background-color: var(--color--surface-muted);
   border-radius: var(--row-radius);
 
   /* The help has its own hover */
   &:hover:not(:has(.Toolbar__help:hover)),
-  &:has(.SidebarPanel__header__title:focus-visible) {
-    background-color: var(--color--surface-hover);
+  &:has(.SidebarPanel__header__title:focus-visible),
+  .Toolbar__help:is(:hover, .is-open) {
+    background-color: var(--SidebarPanel-header-hover);
   }
 }
 .SidebarPanel__header__heading {
@@ -72,6 +82,12 @@
   margin-left: var(--spacing-s);
   font-weight: var(--font-weight-regular);
   color: var(--color--ink-subtle);
+
+  /* In dark, the subtle ink is under 4.5:1 on the hover surface */
+  .SidebarPanel__header:hover &,
+  .SidebarPanel__header__title:focus-visible & {
+    color: var(--color--ink);
+  }
 }
 .SidebarPanel__content {
   padding: 4px var(--SidebarPanel-inset) var(--SidebarPanel-inset);

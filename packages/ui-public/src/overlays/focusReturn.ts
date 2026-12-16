@@ -9,6 +9,12 @@ type FocusReturn = {
   rescue: () => void;
 };
 
+// The overlay closes where the user is. A plain focus scrolls a tall trigger
+// to its top: a contenteditable takes the caret at the start of its text.
+function focusInPlace(element: HTMLElement) {
+  element.focus({ preventScroll: true });
+}
+
 function isFocusLost() {
   return !document.activeElement || document.activeElement === document.body;
 }
@@ -42,13 +48,13 @@ export function createFocusReturn(trigger: Element | null): FocusReturn {
     if (nearest.tabIndex < 0) {
       nearest.tabIndex = -1;
     }
-    nearest.focus();
+    focusInPlace(nearest);
   }
 
   return {
     focus() {
       if (trigger instanceof HTMLElement && trigger.isConnected) {
-        trigger.focus();
+        focusInPlace(trigger);
       } else {
         focusNearestAncestor();
       }

@@ -23,14 +23,15 @@
     }
   }
 }
-/* The gap below a list of rows in a card puts its button in the same
-   gutter (see _RuleList.css and _TableList.css) */
+/* The gap below a list of rows in a card puts its button in a gutter of the
+   same width, at the right (see _TableList.css) */
 :root {
   /* The width of the column at the left of an element, where the handle of
-     a "gutter" drag handle goes */
-  --DragHandle-gutter: 20px;
-  /* The width of that column for .DragHandle--gutter-wide. A list that puts
-     other buttons in the column of its grips reads it. */
+     a "gutter" drag handle goes. It is also the minimum width of all the
+     handles: a smaller target is difficult to hit (WCAG 2.2, 2.5.8). It is in
+     pixels, because the root size is smaller on a narrow screen. */
+  --DragHandle-gutter: 24px;
+  /* The width of that column for .DragHandle--gutter-wide */
   --DragHandle-gutter-wide: 32px;
 }
 /* Puts the handle in the gutter at the left of its element, so the handle

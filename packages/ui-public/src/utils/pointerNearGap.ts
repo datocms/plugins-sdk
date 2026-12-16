@@ -7,8 +7,8 @@ import type { PointerEvent } from 'react';
 // The value is in px. With this limit, no gap shows its button when the
 // pointer is in the middle of a tall item. The CSS shows the buttons with
 // NEAR_ATTRIBUTE.
-export const NEAR_DISTANCE = 100;
-export const NEAR_ATTRIBUTE = 'data-near';
+const NEAR_DISTANCE = 100;
+const NEAR_ATTRIBUTE = 'data-near';
 
 // The lists with these handlers have this attribute (see RichContent). The
 // frame of a field without gaps of its own can have it too, when the lists
@@ -21,7 +21,7 @@ export const GAP_ATTRIBUTE = 'data-gap';
 export const GAP_SELECTOR = `[${GAP_ATTRIBUTE}]`;
 
 // An ancestor with this attribute ends the free margin of the lists in it
-// at its left edge (see insertGapMarginBoundaryProps)
+// at its right edge (see insertGapMarginBoundaryProps)
 export const MARGIN_BOUNDARY_ATTRIBUTE = 'data-gap-margin-boundary';
 
 // An element with this attribute is in the margin: a label does not show
@@ -29,7 +29,7 @@ export const MARGIN_BOUNDARY_ATTRIBUTE = 'data-gap-margin-boundary';
 export const MARGIN_OBSTACLE_ATTRIBUTE = 'data-gap-margin-obstacle';
 
 // The attributes and the property that the script writes on a gap, for its
-// label in the free margin at the left of the list. The CSS reads them.
+// label in the free margin at the right of the list. The CSS reads them.
 export const LABEL_FITS_ATTRIBUTE = 'data-label-fits';
 // The script writes it on the gap that adds at the end of the outermost
 // list. The CSS always shows the "+" of that gap.
@@ -40,7 +40,7 @@ const SHIFT_PROPERTY = '--InsertGap-shift';
 const LABEL_SELECTOR = '.InsertGap__label';
 
 // The value is in px: the labels fit only with this free space between the
-// label that starts first and the start of the margin
+// label that ends last and the end of the margin
 const LABEL_MARGIN = 8;
 
 // The handlers are on each list. But only the outermost list of the field
@@ -147,17 +147,17 @@ export function nearestIndex(centers: number[], y: number) {
   return best;
 }
 
-// An element with a background or a left border is a surface: a dialog, a
+// An element with a background or a right border is a surface: a dialog, a
 // panel, a card. A label must not go out of the surface of its list.
 function isSurface(style: CSSStyleDeclaration) {
   const hasBackground =
     style.backgroundColor !== 'transparent' &&
     style.backgroundColor !== 'rgba(0, 0, 0, 0)';
-  const hasLeftBorder =
-    style.borderLeftStyle !== 'none' &&
-    Number.parseFloat(style.borderLeftWidth) > 0;
+  const hasRightBorder =
+    style.borderRightStyle !== 'none' &&
+    Number.parseFloat(style.borderRightWidth) > 0;
 
-  return hasBackground || hasLeftBorder;
+  return hasBackground || hasRightBorder;
 }
 
 function endsMargin(element: HTMLElement) {
@@ -175,8 +175,8 @@ type Margin = {
   // clips on the x axis, or a surface. null is the viewport.
   end: HTMLElement | null;
   obstacles: HTMLElement[];
-  // The left padding of the outermost list, in px. The items of the list
-  // start after it.
+  // The right padding of the outermost list, in px. The items of the list
+  // end before it.
   listPadding: number;
 };
 
@@ -202,7 +202,7 @@ function marginOf(root: HTMLElement) {
           `[${MARGIN_OBSTACLE_ATTRIBUTE}]`,
         ),
       ),
-      listPadding: Number.parseFloat(getComputedStyle(root).paddingLeft) || 0,
+      listPadding: Number.parseFloat(getComputedStyle(root).paddingRight) || 0,
     };
     margins.set(root, margin);
   }
@@ -210,18 +210,18 @@ function marginOf(root: HTMLElement) {
   return margin;
 }
 
-function marginStartOf({ end }: Margin) {
+function marginEndOf({ end }: Margin) {
   if (!end) {
-    return 0;
+    return document.documentElement.clientWidth;
   }
 
   // A boundary ends the margin at its border, the other elements end it
-  // inside their border
-  const { left } = end.getBoundingClientRect();
+  // inside their border and before their scrollbar
+  const { left, right } = end.getBoundingClientRect();
 
   return end.hasAttribute(MARGIN_BOUNDARY_ATTRIBUTE)
-    ? left
-    : left + end.clientLeft;
+    ? right
+    : left + end.clientLeft + end.clientWidth;
 }
 
 type Box = Pick<DOMRect, 'top' | 'right' | 'bottom' | 'left'>;
@@ -316,8 +316,8 @@ type LabelledGap = {
   gap: HTMLElement;
   rect: DOMRect;
   isNear: boolean;
-  // The left edge of the item that renders the gap
-  itemLeft: number;
+  // The right edge of the item that renders the gap
+  itemRight: number;
   label: DOMRect | undefined;
 };
 
@@ -328,7 +328,7 @@ function writeAttribute(element: HTMLElement, name: string, value: boolean) {
 }
 
 // When the margin has space for the labels, the gaps move to one column:
-// the gutter at the left of the items of the outermost list. A gap whose
+// the gutter at the right of the items of the outermost list. A gap whose
 // label covers an obstacle does not change. Only the nearest gap shows its
 // label, so two gaps near each other do not show two labels. With no
 // pointer (`y` is null), the nearest gap does not change.
@@ -338,35 +338,35 @@ function writeAttribute(element: HTMLElement, name: string, value: boolean) {
 // not change. The other gaps do not look, because that read is slow.
 function writeMarginLabels(
   root: HTMLElement,
-  rootLeft: number,
+  rootRight: number,
   gaps: LabelledGap[],
   endGap: HTMLElement | null,
   y: number | null,
 ) {
   const margin = marginOf(root);
-  const itemsStart = rootLeft + margin.listPadding;
+  const itemsEnd = rootRight - margin.listPadding;
 
   const columnGaps = gaps
     .filter(({ rect }) => rect.height > 0)
     .map((labelled) => {
-      const { gap, itemLeft, label } = labelled;
+      const { gap, itemRight, label } = labelled;
       // The distance from the items of the outermost list to the item of
-      // the gap: the gap goes back by it
-      const shift = Math.round(itemLeft - itemsStart);
+      // the gap: the gap goes out by it
+      const shift = Math.round(itemsEnd - itemRight);
 
       return {
         ...labelled,
         shift,
-        labelInColumn: label && boxInColumn(label, appliedShiftOf(gap) - shift),
+        labelInColumn: label && boxInColumn(label, shift - appliedShiftOf(gap)),
       };
     });
 
-  const labelStarts = columnGaps.flatMap(({ labelInColumn }) =>
-    labelInColumn ? [labelInColumn.left] : [],
+  const labelEnds = columnGaps.flatMap(({ labelInColumn }) =>
+    labelInColumn ? [labelInColumn.right] : [],
   );
   const hasRoom =
-    labelStarts.length > 0 &&
-    Math.min(...labelStarts) - LABEL_MARGIN >= marginStartOf(margin);
+    labelEnds.length > 0 &&
+    Math.max(...labelEnds) + LABEL_MARGIN <= marginEndOf(margin);
   const obstacles = hasRoom
     ? margin.obstacles
         .map((obstacle) => obstacle.getBoundingClientRect())
@@ -433,7 +433,7 @@ function endGapOf(root: HTMLElement, gaps: HTMLElement[]) {
 // on the list: then the gaps near the pointer do not change.
 function update(root: HTMLElement, y: number | null) {
   const gaps = Array.from(root.querySelectorAll<HTMLElement>(GAP_SELECTOR));
-  const rootLeft = root.getBoundingClientRect().left;
+  const rootRight = root.getBoundingClientRect().right;
 
   // Read all the positions first, then write, so the browser does the
   // layout only one time
@@ -445,7 +445,7 @@ function update(root: HTMLElement, y: number | null) {
       gap,
       rect,
       isNear: zone && y !== null ? y >= zone.top && y <= zone.bottom : false,
-      itemLeft: gap.parentElement?.getBoundingClientRect().left ?? 0,
+      itemRight: gap.parentElement?.getBoundingClientRect().right ?? 0,
       label: gap.querySelector(LABEL_SELECTOR)?.getBoundingClientRect(),
     };
   });
@@ -460,7 +460,7 @@ function update(root: HTMLElement, y: number | null) {
     }
   }
 
-  writeMarginLabels(root, rootLeft, states, endGap, y);
+  writeMarginLabels(root, rootRight, states, endGap, y);
 }
 
 // The margin can change while the pointer is not on the list. Thus this
@@ -471,12 +471,66 @@ function updateAtRest(root: HTMLElement) {
   margins.delete(root);
 }
 
+// The margin can change its size while the list does not, for example when
+// a panel opens at the side of a centered form. A label that does not fit
+// any more must go: at the right, it makes the page scroll to the side.
+function watchMargin(root: HTMLElement, onChange: () => void) {
+  // jsdom has no ResizeObserver
+  if (typeof ResizeObserver === 'undefined') {
+    return () => {};
+  }
+
+  // The observer also calls the function when it starts
+  const observer = new ResizeObserver(onChange);
+  const { end } = marginOf(root);
+  margins.delete(root);
+
+  observer.observe(root);
+  if (end) {
+    observer.observe(end);
+  }
+  window.addEventListener('resize', onChange);
+
+  return () => {
+    observer.disconnect();
+    window.removeEventListener('resize', onChange);
+  };
+}
+
+// The lists whose margin has a watch
+const watchedRoots = new WeakSet<HTMLElement>();
+
+// A list with no gap at its end has no watch when it shows (see
+// watchEndGap). It gets one the first time that the pointer is on it,
+// because no label shows before that. The watch stops when the list goes
+// out of the page: its size then changes to 0.
+function watchVisitedList(root: HTMLElement) {
+  if (watchedRoots.has(root)) {
+    return;
+  }
+
+  watchedRoots.add(root);
+
+  let frame = 0;
+  const stop = watchMargin(root, () => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      if (root.isConnected) {
+        updateAtRest(root);
+      } else {
+        watchedRoots.delete(root);
+        stop();
+      }
+    });
+  });
+}
+
 /**
  * The gap at the end of an outermost list always shows its "+" (see
  * _InsertGap.css). Thus the script must find that gap, and put it at its
  * position in the margin, also when the pointer is not on the list. This
  * function sets the gaps of the list of `gap` when `gap` shows, and when
- * the list or the window changes its size. It does nothing for a gap of a
+ * the list, its margin or the window changes its size. It does nothing for a gap of a
  * nested list. It gives the function that stops the watch.
  */
 export function watchEndGap(gap: HTMLElement) {
@@ -494,21 +548,20 @@ export function watchEndGap(gap: HTMLElement) {
     frame = requestAnimationFrame(() => updateAtRest(root));
   };
 
-  // The observers also call the function when they start
-  const resizeObserver = new ResizeObserver(schedule);
+  const stopMargin = watchMargin(root, schedule);
+  watchedRoots.add(root);
   // The script cannot see what is in the margin of a gap that is out of the
   // window. Thus it looks again when the gap comes in the window.
   const intersectionObserver = new IntersectionObserver(schedule);
 
-  resizeObserver.observe(root);
+  // The observer also calls the function when it starts
   intersectionObserver.observe(gap);
-  window.addEventListener('resize', schedule);
 
   return () => {
     cancelAnimationFrame(frame);
-    resizeObserver.disconnect();
+    stopMargin();
+    watchedRoots.delete(root);
     intersectionObserver.disconnect();
-    window.removeEventListener('resize', schedule);
   };
 }
 
@@ -537,6 +590,8 @@ export function handlePointerMoveList(event: PointerEvent<HTMLElement>) {
   if (isNested(root)) {
     return;
   }
+
+  watchVisitedList(root);
 
   const isScheduled = pendingY.has(root);
 

@@ -282,7 +282,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--horizontal-cell-padding);
+  width: max(var(--DragHandle-gutter), var(--horizontal-cell-padding));
 }
 .Table__content {
   background-color: var(--color--surface-raised);

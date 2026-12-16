@@ -101,7 +101,7 @@
   --editor-content-list-item-gap: 0.3em;
   --editor-content-space: 15px;
   /* More open than the text of the UI: the user reads and writes long
-     paragraphs here */
+     paragraphs here. Each textarea uses it too. */
   --editor-content-line-height: 1.5;
   /* The weight of bold text in the content. It is heavier than
      --font-weight-strong: in a paragraph, only the weight shows that a word

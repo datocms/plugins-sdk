@@ -29,7 +29,7 @@ export type InsertGapBaseProps = {
   /**
    * What a click on the gap does. For example "Add a block". It is the
    * accessible name of the gap and the tooltip text of the small button. In
-   * a list with free space on its left, it also shows next to the small
+   * a list with free space on its right, it also shows next to the small
    * button.
    */
   label: TextMessage;
@@ -95,8 +95,10 @@ export const Bar = ({ label, onTrigger, open }: BarProps) => {
     >
       {/* The label is also the name of the bar. Thus a screen reader does
         not read it two times. */}
-      <span ref={labelRef} className="InsertGap__label" aria-hidden="true">
-        {labelText}
+      <span className="InsertGap__label-area">
+        <span ref={labelRef} className="InsertGap__label" aria-hidden="true">
+          {labelText}
+        </span>
       </span>
       <span className="InsertGap__plus">
         <Generic.AddIcon />
@@ -105,21 +107,22 @@ export const Bar = ({ label, onTrigger, open }: BarProps) => {
     </RawButton>
   );
 
-  // The tooltip opens on all the bar, also on the line. It is at the left,
-  // so it does not cover the grips of the items above and below. It has the
-  // text of the label, thus it does not open when the label shows.
+  // The tooltip opens on all the bar, also on the line. It is at the
+  // right, next to the small button, so it does not cover the items. It has
+  // the text of the label, thus it does not open when the label shows.
   return (
-    <Tooltip placement="left" label={!labelInMargin && labelText}>
+    <Tooltip placement="right" label={!labelInMargin && labelText}>
       {bar}
     </Tooltip>
   );
 };
 
 type GapFrameProps = Pick<InsertGapBaseProps, 'position'> & {
+  style?: React.CSSProperties;
   children: ReactNode;
 };
 
-export const GapFrame = ({ position, children }: GapFrameProps) => {
+export const GapFrame = ({ position, style, children }: GapFrameProps) => {
   const ref = useRef<HTMLDivElement | null>(null);
 
   useEffect(
@@ -134,6 +137,7 @@ export const GapFrame = ({ position, children }: GapFrameProps) => {
     <div
       ref={ref}
       className={classNames('InsertGap', `InsertGap--${position}`)}
+      style={style}
       // See GAP_ATTRIBUTE in pointerNearGap. The bar finds the gap with it.
       data-gap={position}
     >

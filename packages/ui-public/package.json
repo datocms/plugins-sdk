@@ -104,6 +104,7 @@
     "./RawButton": "./src/semantic/RawButton.tsx",
     "./RecordRow": "./src/lists/RecordRow/index.tsx",
     "./RecordRow/context": "./src/lists/RecordRow/context.tsx",
+    "./RecordRow/imageSizes": "./src/lists/RecordRow/imageSizes.ts",
     "./RecordRow/presentation": "./src/lists/RecordRow/presentation.tsx",
     "./RowList": "./src/lists/RowList.tsx",
     "./Search": "./src/semantic/Search.tsx",

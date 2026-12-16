@@ -12,6 +12,7 @@ import { useHostServices } from '../HostServicesProvider';
 import { confirmQuestion, confirmTexts } from './confirmQuestion';
 import { createFocusReturn } from './focusReturn';
 import { ZIndexContext } from './NewZIndex';
+import { highestZIndex } from './openLayers';
 
 type CloseListener = () => unknown;
 
@@ -30,31 +31,22 @@ type DialogLayer = {
   zIndex: number;
 };
 
-// The dialogs that are open now
-let openDialogLayers: DialogLayer[] = [];
-
 /**
  * Gives a dialog its z-index. A dialog shows over its parent layer and over
- * all the dialogs that are open, even when it is not inside them in the
- * React tree (for example a dialog that opens from the root of the app).
- * So the last dialog that opens is on top. Its `ActionLayer` gets the
- * keys in the same order.
+ * all the layers that are on the page (a dialog, a menu, a tooltip), even
+ * when it is not inside them in the React tree (for example a dialog that
+ * opens from the root of the app). So the last dialog that opens is on top.
+ * Its `ActionLayer` gets the keys in the same order.
+ *
+ * Give the z-index to `NewZIndex` as `forcedValue`: the dialog is then a
+ * layer on the page for the next dialog.
  */
 export function useDialogLayer(): DialogLayer {
   const parentZIndex = useContext(ZIndexContext);
 
   const [layer] = useState<DialogLayer>(() => ({
-    zIndex:
-      Math.max(parentZIndex, ...openDialogLayers.map((l) => l.zIndex)) + 10,
+    zIndex: Math.max(parentZIndex, highestZIndex()) + 10,
   }));
-
-  useLayoutEffect(() => {
-    openDialogLayers.push(layer);
-
-    return () => {
-      openDialogLayers = openDialogLayers.filter((l) => l !== layer);
-    };
-  }, [layer]);
 
   return layer;
 }

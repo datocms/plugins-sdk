@@ -1,6 +1,8 @@
 import useMergedRef from '@react-hook/merged-ref';
 import classNames from 'classnames';
 import React, { type ReactNode } from 'react';
+import { Generic } from '../../icons';
+import { useTranslation } from '../i18n';
 import Link from '../navigation/Link';
 import { DragHandle, type SortableItemApi } from './dnd';
 
@@ -50,6 +52,19 @@ type LinkRow = {
   /** Runs on a click, before the page opens */
   onClick?: () => void;
   selected?: never;
+  href?: never;
+  newTab?: never;
+};
+
+/** The row opens another site */
+type ExternalLinkRow = {
+  /** The address of the page, for example "https://www.datocms.com" */
+  href: string;
+  /** Opens the page in a new tab. The row shows an icon for it at its end. */
+  newTab?: boolean;
+  to?: never;
+  onClick?: never;
+  selected?: never;
 };
 
 /** The row is a button */
@@ -62,6 +77,8 @@ type ButtonRow = {
    */
   selected?: boolean;
   to?: never;
+  href?: never;
+  newTab?: never;
 };
 
 /** The row only shows its content */
@@ -70,10 +87,16 @@ type StaticRow = {
   selected?: boolean;
   to?: never;
   onClick?: never;
+  href?: never;
+  newTab?: never;
 };
 
 /** What the row does on a click */
-export type RowListItemAction = LinkRow | ButtonRow | StaticRow;
+export type RowListItemAction =
+  | LinkRow
+  | ExternalLinkRow
+  | ButtonRow
+  | StaticRow;
 
 export type RowListItemProps = RowListItemAction & {
   /**
@@ -100,9 +123,25 @@ export type RowListItemProps = RowListItemAction & {
   children: ReactNode;
 };
 
+function NewTabIcon() {
+  const { t } = useTranslation();
+
+  return (
+    <span
+      className="RowList__new-tab"
+      role="img"
+      aria-label={t('settingsMenu.opensNewTab')}
+    >
+      <Generic.OpenInNewTabIcon />
+    </span>
+  );
+}
+
 const Item = React.forwardRef<HTMLElement, RowListItemProps>(function Item(
   {
     to,
+    href,
+    newTab = false,
     onClick,
     selected = false,
     muted = false,
@@ -133,7 +172,10 @@ const Item = React.forwardRef<HTMLElement, RowListItemProps>(function Item(
           className="RowList__handle"
         />
       )}
-      <div className="RowList__content">{children}</div>
+      <div className="RowList__content">
+        {children}
+        {newTab && <NewTabIcon />}
+      </div>
       {sortable?.dropIndicator}
     </>
   );
@@ -149,6 +191,16 @@ const Item = React.forwardRef<HTMLElement, RowListItemProps>(function Item(
         <Link ref={ref} to={to} className={className} onClick={onClick}>
           {content}
         </Link>
+      ) : href !== undefined ? (
+        <a
+          ref={ref as React.Ref<HTMLAnchorElement>}
+          href={href}
+          target={newTab ? '_blank' : undefined}
+          rel={newTab ? 'noopener noreferrer' : undefined}
+          className={className}
+        >
+          {content}
+        </a>
       ) : onClick ? (
         // A div and not a button: a button cannot contain the blocks of an
         // EntityRow
@@ -192,8 +244,8 @@ export type RowListActionsProps = {
 
 /**
  * The buttons at the end of a row that only shows its content. Put it in
- * the trailing of the EntityRow. A row with `to` or `onClick` cannot hold
- * it: a button cannot be inside a link or a button.
+ * the trailing of the EntityRow. A row with `to`, `href` or `onClick` cannot
+ * hold it: a button cannot be inside a link or a button.
  */
 function Actions({ visibility = 'hover', children }: RowListActionsProps) {
   return (

@@ -1,4 +1,4 @@
-import React, { type ReactNode } from 'react';
+import React, { type ReactNode, useState } from 'react';
 import { Dropdown } from '../../actions/Dropdown';
 import { DropdownTriggerBaseProps } from '../../actions/Dropdown/triggers/types';
 import { type TextMessage } from '../../Message';
@@ -15,7 +15,7 @@ import { Bar, GapFrame, type InsertGapBaseProps } from './parts';
  * that holds the items (`<div {...insertGapListProps}>`). The gaps of the
  * list then show their button when the pointer is near them.
  *
- * When the list has free space on its left, the gap nearest to the pointer
+ * When the list has free space on its right, the gap nearest to the pointer
  * shows its label next to the "+", in that margin. The gaps of the nested
  * lists then move to the column of the outermost list. When the margin is
  * too narrow for the label, each gap shows only its "+", in the gutter of
@@ -30,16 +30,16 @@ export const insertGapListProps = {
 
 /**
  * The props of an element that draws a frame around the lists in it: the
- * free margin of those lists ends at its left edge. A list in it shows its
- * labels only when they fit on the right of that edge.
+ * free margin of those lists ends at its right edge. A list in it shows its
+ * labels only when they fit on the left of that edge.
  */
 export const insertGapMarginBoundaryProps = {
   [MARGIN_BOUNDARY_ATTRIBUTE]: '',
 };
 
 /**
- * The props of an element that is in the margin on the left of a list, for
- * example a title at the side of the list. A gap whose label covers the
+ * The props of an element that is in the margin on the right of a list, for
+ * example a note at the side of the list. A gap whose label covers the
  * element shows only its "+", in the gutter of its own list. The other gaps
  * show their label.
  */
@@ -70,13 +70,81 @@ export type InsertGapMenuProps = InsertGapBaseProps & {
 
 export type InsertGapProps = InsertGapActionProps | InsertGapMenuProps;
 
+type BarMenuTriggerProps = DropdownTriggerBaseProps & {
+  label: TextMessage;
+  onOpen: (event: React.SyntheticEvent) => void;
+};
+
 const BarMenuTrigger = ({
   label,
   onTrigger,
+  onOpen,
   open,
-}: DropdownTriggerBaseProps & { label: TextMessage }) => (
-  <Bar label={label} onTrigger={onTrigger} open={open} />
+}: BarMenuTriggerProps) => (
+  <Bar
+    label={label}
+    onTrigger={(event) => {
+      if (!open) {
+        onOpen(event);
+      }
+
+      onTrigger(event);
+    }}
+    open={open}
+  />
 );
+
+// The distance between the left end of the bar and a click on the line. It
+// is null for a click on the "+" or on the label, and for a click from the
+// keyboard, which has no pointer ("detail" is 0).
+function clickOnLine({ nativeEvent, currentTarget }: React.SyntheticEvent) {
+  if (
+    !(nativeEvent instanceof MouseEvent) ||
+    nativeEvent.detail === 0 ||
+    !(nativeEvent.target instanceof Element) ||
+    nativeEvent.target.closest('.InsertGap__plus, .InsertGap__label')
+  ) {
+    return null;
+  }
+
+  return nativeEvent.clientX - currentTarget.getBoundingClientRect().left;
+}
+
+type MenuGapProps = Omit<InsertGapMenuProps, 'onTrigger'>;
+
+// The gap can be much wider than the menu. The menu opens under the click,
+// or under the "+" when the click is not on the line.
+const MenuGap = ({ position, label, children, menuMinWidth }: MenuGapProps) => {
+  const [anchorLeft, setAnchorLeft] = useState<number | null>(null);
+
+  return (
+    <GapFrame
+      position={position}
+      style={
+        anchorLeft === null
+          ? undefined
+          : ({
+              '--Dropdown-anchor-left': `${anchorLeft}px`,
+            } as React.CSSProperties)
+      }
+    >
+      <Dropdown
+        triggerComponent={BarMenuTrigger}
+        label={label}
+        onOpen={(event: React.SyntheticEvent) =>
+          setAnchorLeft(clickOnLine(event))
+        }
+      >
+        <Dropdown.Menu
+          placement={anchorLeft === null ? 'bottom-end' : 'bottom-start'}
+          minWidth={menuMinWidth}
+        >
+          {children}
+        </Dropdown.Menu>
+      </Dropdown>
+    </GapFrame>
+  );
+};
 
 // The CSS shows the small button, the line and the label in the margin only
 // when the pointer is near the gap (see pointerNearGap). The gap never
@@ -87,18 +155,15 @@ const InsertGap = ({
   onTrigger,
   children,
   menuMinWidth,
-}: InsertGapProps) => (
-  <GapFrame position={position}>
-    {onTrigger ? (
+}: InsertGapProps) =>
+  onTrigger ? (
+    <GapFrame position={position}>
       <Bar label={label} onTrigger={onTrigger} />
-    ) : (
-      <Dropdown triggerComponent={BarMenuTrigger} label={label}>
-        <Dropdown.Menu placement="bottom-start" minWidth={menuMinWidth}>
-          {children}
-        </Dropdown.Menu>
-      </Dropdown>
-    )}
-  </GapFrame>
-);
+    </GapFrame>
+  ) : (
+    <MenuGap position={position} label={label} menuMinWidth={menuMinWidth}>
+      {children}
+    </MenuGap>
+  );
 
 export default React.memo(InsertGap);

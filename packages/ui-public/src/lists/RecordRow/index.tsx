@@ -6,6 +6,7 @@ import { useTranslation } from '../../i18n';
 import EntityRow from '../EntityRow';
 import { useRecordRowImageSlot, useRecordRowsShowModel } from './context';
 import Image, { type RecordRowImage } from './Image';
+import { imageSizes } from './imageSizes';
 import List from './List';
 import {
   useLoadedRecordPresentation,
@@ -25,9 +26,6 @@ export type {
   RecordRowModel,
   RecordRowPresentation,
 };
-
-// In CSS pixels
-const imageSizes = { inline: 20, row: 32 };
 
 type Content =
   /** The data of the record, already resolved */
@@ -66,9 +64,11 @@ type Layout =
   | {
       /**
        * "row" shows the model above the title: a row of a list, an option
-       * of a menu.
+       * of a menu. "card" has the same content with a larger image and a
+       * strong title: a record that is alone on its card, for example a
+       * record of a links field.
        */
-      layout: 'row';
+      layout: 'row' | 'card';
       /**
        * More lines below the title, small and in the subtle ink. For example
        * the parents of the record, or the users that edit it.
@@ -168,7 +168,7 @@ function PresentedRecordRow({
 
   return (
     <EntityRow
-      layout="row"
+      layout={layout}
       {...common}
       kicker={
         showModel || idShown ? (

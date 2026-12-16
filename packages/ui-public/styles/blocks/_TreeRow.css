@@ -12,26 +12,29 @@
     margin-bottom: var(--row-inset);
   }
 }
-/* The same as the toggle column of the sidebar trees (see
-   _SidebarTree.css): the icon is at the center of a column of 1rem that
-   starts at "--spacing-m" from the edge of the list. The space between the
-   edge of the row and the icon is in the column too, thus the user can click
-   or drag there. The column has a fixed width, so the content of rows at the
-   same level stays aligned. */
+/* Almost the same as the toggle column of the sidebar trees (see
+   _SidebarTree.css): a column of 1rem that starts at "--spacing-m" from the
+   edge of the list, but not narrower than the other drag handles. The space
+   between the edge of the row and the icon is in the column too, thus the
+   user can click or drag there. The column has a fixed width, so the content
+   of rows at the same level stays aligned. */
 .TreeRow__handle {
   display: flex;
   flex-shrink: 0;
   align-items: center;
   align-self: stretch;
   justify-content: center;
-  width: calc(1rem + var(--spacing-m) - var(--row-inset));
+  width: max(
+    var(--DragHandle-gutter),
+    calc(1rem + var(--spacing-m) - var(--row-inset))
+  );
 
   .RowList__item--selected & svg {
     color: var(--color--selected--ink);
   }
 }
 /* It fills all the column, so the area for a click or a drag is large. The
-   icon is at the center of the 1rem after the left padding, thus a chevron
+   icon is at the center of the space after the left padding, thus a chevron
    and a grip have the same center. */
 .TreeRow__drag-handle {
   box-sizing: border-box;

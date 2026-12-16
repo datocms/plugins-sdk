@@ -2,13 +2,19 @@ html,
 body {
   background-color: var(--color--surface);
 }
-/* On a phone, all the interface is a step smaller. The sizes and the spaces
-   are in rem (see --px-to-rem), thus they all follow the root size. */
+/* On a phone, all the interface is a step smaller, and on a wide screen a
+   step larger: there the user is farther from the screen and has more room.
+   The sizes and the spaces are in rem (see --px-to-rem), thus they all follow
+   the root size. The cms sends the root size to the plugins
+   (ctx.rootFontSize), thus a plugin has the same sizes. */
 html {
   font-size: 14px;
 
   @media (--lap) {
     font-size: 15px;
+  }
+  @media (--wall) {
+    font-size: 16px;
   }
 }
 body {
@@ -128,6 +134,10 @@ button,
 input[type="submit"] {
   background-image: none;
   border-radius: 0;
+}
+/* The user reads and writes paragraphs here, as in a text editor */
+textarea {
+  line-height: var(--editor-content-line-height);
 }
 :--all-text-inputs-hover,
 textarea:hover {
